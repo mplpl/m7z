@@ -3,7 +3,7 @@
 //  7zTests
 //
 //  Created by MPL on 21/03/16.
-//  Copyright © 2016-2022 MPL. All rights reserved.
+//  Copyright © 2016-2026 MPL. All rights reserved.
 //
 
 #import <XCTest/XCTest.h>
@@ -345,4 +345,26 @@
     NSArray *ret = [fm contentsOfDirectoryAtPath:self.unpackDir error:&err];
     XCTAssert(ret.count == 0);
 }
+
+-(void)testAddMissing {
+    M7ZArchive *archive = [[M7ZArchive alloc] initWithName:self.archName];
+    archive.delegate = self.delegate;
+    XCTAssert([archive addItems:@[@"/tmp/missing/file"]] == M7Z_RC_ABORT);
+}
+
+- (void)testDecompressMissing {
+    M7ZArchive *archive = [[M7ZArchive alloc] initWithName:self.archName];
+    XCTAssert([archive addItems:self.items] == 0);
+    archive.delegate = self.delegate;
+    XCTAssert([archive extractItems:@[@"/tmp/missing/file"] toDir:self.unpackDir] != 0);
+}
+
+- (void)testDeleteMissing {
+    M7ZArchive *archive = [[M7ZArchive alloc] initWithName:self.archName];
+    XCTAssert([archive addItems:self.items] == 0);
+    archive.delegate = self.delegate;
+    
+    XCTAssert([archive deleteItems:@[@"/tmp/missing/file"]] != 0);
+}
+
 @end

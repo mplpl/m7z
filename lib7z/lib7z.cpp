@@ -1,5 +1,5 @@
 // Main.cpp
-// Copyright @ 2016-2022 MPL. All rights reserved.
+// Copyright @ 2016-2026 MPL. All rights reserved.
 
 #include "StdAfx.h"
 
@@ -20,6 +20,7 @@
 #include <vector>
 #include <string>
 #include <sstream>
+#include <set>
 
 #include <iconv.h>
 
@@ -256,6 +257,7 @@ LIB7ZRC MLExtractFromArchive(std::wstring archiveNameW, std::wstring outDirW,
     }
     
     std::vector<UString> removedPathes;
+    std::set<std::wstring> foundFiles;
     for (UInt32 i = 0; i < numItems; i++)
     {
         UString filePath;
@@ -282,9 +284,24 @@ LIB7ZRC MLExtractFromArchive(std::wstring archiveNameW, std::wstring outDirW,
                 }
                 if (!found) continue;
             }
+            else
+            {
+                foundFiles.insert(std::wstring(filePath));
+            }
         }
         realIndices.Add(i);
     }
+    
+    // the loop above fills foundFiles with paths of files requested to extract found
+    // in the archive - these not finds should be reported as errors
+    for (std::vector<std::wstring>::iterator it = files.begin(); it < files.end(); it++)
+    {
+        if (foundFiles.find(*it) == foundFiles.end())
+        {
+            return Lib7zReturnCode::CANTFINDINARCHIVE;
+        }
+    }
+    
     //if (realIndices.Size() == 0)
     //{
         //return ecs->ThereAreNoFiles();
@@ -350,6 +367,32 @@ LIB7ZRC MLExtractFromArchive(std::wstring archiveNameW, std::wstring outDirW,
     return result;
 }
 
+bool ExistsInArchive(const CArc &arc, std::vector<std::wstring> filesW)
+{
+    IInArchive *archive = arc.Archive;
+    
+    CRecordVector<UInt32> realIndices;
+    UInt32 numItems;
+    RINOK(archive->GetNumberOfItems(&numItems));
+    
+    std::set<std::wstring> found;
+    
+    for (UInt32 i = 0; i < numItems; i++)
+    {
+        UString filePath;
+        RINOK(arc.GetItemPath(i, filePath));
+        found.insert(std::wstring(filePath));
+    }
+    
+    for (std::vector<std::wstring>::iterator it = filesW.begin(); it < filesW.end(); it++)
+    {
+        if (std::find(found.begin(), found.end(), *it) == found.end()) {
+            // not found
+            return false;
+        }
+    }
+    return true;
+}
 
 LIB7ZRC MLGenericCommand(std::wstring command, std::wstring archiveNameW,
                          std::vector<std::wstring> filesW, MLUpdateCallback &cb,
@@ -370,7 +413,7 @@ LIB7ZRC MLGenericCommand(std::wstring command, std::wstring archiveNameW,
     {
         return Lib7zReturnCode::CANTLOADCODECS;
     }
-    
+        
     UStringVector commandStrings;
     commandStrings.Add(command.c_str());
     std::wstringstream wstr;
@@ -419,6 +462,34 @@ LIB7ZRC MLGenericCommand(std::wstring command, std::wstring archiveNameW,
     if (!uo.InitFormatIndex(&codecs, formatIndices, options.ArchiveName))
     {
         return Lib7zReturnCode::UOINITFAILED;
+    }
+    
+    if (command == L"d") {
+        // special preprocessing for delete - because p7z does not care about
+        // items to delete that do not existing in an archive, I need to check
+        // that manually
+        CIntVector formatIndices;
+        CObjectVector<COpenType> types;
+        CObjectVector<CProperty> props;
+        if (!encoding.empty())
+        {
+            CProperty prop ={L"cps", encoding.c_str()};
+            props.Add(prop);
+        }
+        COpenOptions openOptions;
+        openOptions.codecs = &codecs;
+        openOptions.filePath = archiveName;
+        openOptions.types = &types;
+        openOptions.excludedFormats = &formatIndices;
+        openOptions.props = &props;
+
+        CArchiveLink archiveLink;
+        RINOK(archiveLink.Open2(openOptions, &openCallback));
+        const CArc &arc = archiveLink.Arcs.Back();
+        
+        if (!ExistsInArchive(arc, filesW)) {
+            return Lib7zReturnCode::CANTFINDINARCHIVE;
+        }
     }
     
     uo.WorkingDir = workDir.c_str();

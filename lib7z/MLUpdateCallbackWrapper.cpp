@@ -1,5 +1,5 @@
 // UpdateCallbackConsole.cpp
-// Copyright @ 2016-2022 MPL. All rights reserved.
+// Copyright @ 2016-2026 MPL. All rights reserved.
 
 #include "StdAfx.h"
 #include "MLUpdateCallbackWrapper.h"
@@ -47,7 +47,12 @@ HRESULT MLUpdateCallbackWrapper::GetStream(const wchar_t *name, bool isDir, bool
 HRESULT MLUpdateCallbackWrapper::OpenFileError(const FString &path, DWORD systemError)
 {
     MT_LOCK
-    return cb->OpenFileError(path, systemError) == 0 ? 1 : 0;
+    return cb->OpenFileError(path, systemError) == 0 ? S_OK : E_ABORT;
+}
+
+HRESULT MLUpdateCallbackWrapper::ScanError(const FString &path, DWORD systemError) {
+    MT_LOCK
+    return cb->OpenFileError(path, systemError) == 0 ? S_OK : E_ABORT;
 }
 
 HRESULT MLUpdateCallbackWrapper::SetOperationResult(Int32 x)
@@ -79,9 +84,6 @@ HRESULT MLUpdateCallbackWrapper::CryptoGetTextPassword(BSTR *password)
     return StringToBstr(pass.c_str(), password);
 }
 
-
-
-
 // ***************************************** IGNORED CALLBACKS *****************************************
 
 
@@ -100,4 +102,3 @@ HRESULT MLUpdateCallbackWrapper::ReportExtractResult(Int32 opRes, Int32 isEncryp
 HRESULT MLUpdateCallbackWrapper::ReportUpdateOpeartion(UInt32 op, const wchar_t *name, bool isDir) { return S_OK; }
 HRESULT MLUpdateCallbackWrapper::DeletingAfterArchiving(const FString &path, bool isDir) { return S_OK; }
 HRESULT MLUpdateCallbackWrapper::FinishDeletingAfterArchiving() { return S_OK; }
-HRESULT MLUpdateCallbackWrapper::ScanError(const FString &path, DWORD systemError) { return S_OK; }

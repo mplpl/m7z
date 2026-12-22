@@ -3,7 +3,7 @@
 //  m7z
 //
 //  Created by MPL on 08/09/16.
-//  Copyright © 2016-2021 MPL. All rights reserved.
+//  Copyright © 2016-2026 MPL. All rights reserved.
 //
 
 /*!
@@ -40,7 +40,8 @@ namespace Lib7zReturnCode {
         CANTLOADCODECS      = 300001L,
         UOINITFAILED        = 300002L,
         CANTCREATEOUTDIR    = 300003L,
-        CANTFINDARCHIVE     = 301001L
+        CANTFINDARCHIVE     = 301001L,
+        CANTFINDINARCHIVE   = 301002L
     };
 }
 

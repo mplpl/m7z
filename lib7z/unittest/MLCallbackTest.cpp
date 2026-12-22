@@ -1,5 +1,5 @@
 // MLCallbackTest.cpp
-// Copyright @ 2016-2021 MPL. All rights reserved.
+// Copyright @ 2016-2026 MPL. All rights reserved.
 
 #include "MLCallbackTest.h"
 #include <iostream>
@@ -103,6 +103,7 @@ int MLCallbackTest::SetOperationResult(int operationResult, int kind)
 
 int MLCallbackTest::ThereAreNoFiles()
 {
+    OUT << "[ThereAreNoFiles] " << endl;
     return S_FALSE;
 }
 

@@ -3,7 +3,7 @@
 //  m7z
 //
 //  Created by MPL on 21/03/16.
-//  Copyright © 2016-2022 MPL. All rights reserved.
+//  Copyright © 2016-2026 MPL. All rights reserved.
 //
 
 #import "M7ZArchive.h"
@@ -101,9 +101,8 @@ public:
     }
 
     int OpenFileError(const wchar_t *name, int systemError) {
-        // note, that returning 0 aborts, and 1 make the library skip the given file
-        return [delegat openFileError:(name) ? [NSString stringWithWstring:name] : @""
-                                 code:systemError] ? 0 : 1;
+        // note, that returning 0 make the library skip the given file and <>0 aborts
+        return [delegat openFileError:(name) ? [NSString stringWithWstring:name] : @"" code:systemError] ? 0 : 1;
     }
     
     int MessageError(const wchar_t *message) {

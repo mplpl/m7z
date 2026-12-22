@@ -3,7 +3,7 @@
 //  m7z
 //
 //  Created by MPL on 21/03/16.
-//  Copyright © 2016-2022 MPL. All rights reserved.
+//  Copyright © 2016-2026 MPL. All rights reserved.
 //
 
 #import <Foundation/Foundation.h>
@@ -23,7 +23,8 @@ enum M7ZReturnCode
     M7Z_RC_CANTLOADCODECS      = 300001L,
     M7Z_RC_UOINITFAILED        = 300002L,
     M7Z_RC_CANTCREATEOUTDIR    = 300003L,
-    M7Z_RC_CANTFINDARCHIVE     = 301001L
+    M7Z_RC_CANTFINDARCHIVE     = 301001L,
+    M7Z_RC_CANTFINDINARCHIVE   = 301002L
 };
 
 enum M7ZOperationResultCode

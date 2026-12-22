@@ -1,4 +1,4 @@
-// Copyright @ 2016-2022 MPL. All rights reserved.
+// Copyright @ 2016-2026 MPL. All rights reserved.
 
 #include <string>
 #include "gtest/gtest.h"
@@ -10,6 +10,7 @@
 #include <dirent.h>
 
 using namespace lib7z;
+using namespace Lib7zReturnCode;
 
 class lib7zTest : public ::testing::Test 
 {
@@ -304,3 +305,45 @@ TEST_F(lib7zTest, ExtractWithExclusionsWildcards)
     ASSERT_EQ(found, false) << "2.tmp found";
     ASSERT_EQ(count, 2) << "Item not filtered";
 }
+
+TEST_F(lib7zTest, Delete)
+{
+    int result = MLAddToArchive(arch2, testFiles, ucallback);
+    ASSERT_EQ(result, 0) << "Error while compressing archive (" << result << ":" << result << ")";
+
+    std::vector<std::wstring> files;
+    files.push_back(L"1.tmp");
+    result = MLDeleteFromArchive(arch2, files, ucallback);
+    ASSERT_EQ(result, 0) << "Eerror while deleting from archive (" << result << ":" << result << ")";
+}
+
+TEST_F(lib7zTest, PackingMissingFile)
+{
+    std::vector<std::wstring> files;
+    files.push_back(L"/tmp/missing_file");
+    LIB7ZRC result = MLAddToArchive(arch1, files, ucallback);
+    ASSERT_EQ(result, ABORT) << "No-error while compressing archive (" << result << ":" << result << ")";
+}
+
+TEST_F(lib7zTest, ExtractMissingFile)
+{
+    int result = MLAddToArchive(arch2, testFiles, ucallback);
+    ASSERT_EQ(result, 0) << "Error while compressing archive (" << result << ":" << result << ")";
+    
+    std::vector<std::wstring> files;
+    files.push_back(L"missing_file_444");
+    result = MLExtractFromArchive(arch2, archDir2, files, ucallback);
+    ASSERT_EQ(result, CANTFINDINARCHIVE) << "No-error while extracting archive (" << result << ":" << result << ")";
+}
+
+TEST_F(lib7zTest, DeleteMissingFile)
+{
+    int result = MLAddToArchive(arch2, testFiles, ucallback);
+    ASSERT_EQ(result, 0) << "Error while compressing archive (" << result << ":" << result << ")";
+
+    std::vector<std::wstring> files;
+    files.push_back(L"missing_file_444");
+    result = MLDeleteFromArchive(arch2, files, ucallback);
+    ASSERT_EQ(result, CANTFINDINARCHIVE) << "No-error while deleting from archive (" << result << ":" << result << ")";
+}
+
