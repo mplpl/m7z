@@ -26,7 +26,7 @@ CXXFLAGS= \
 	-Wno-logical-op-parentheses \
 	-Wno-c++11-extensions \
 	-stdlib=libc++ \
-	-mmacosx-version-min=10.9
+	-mmacosx-version-min=12
 
 CXXFLAGS_REL= \
 	-O

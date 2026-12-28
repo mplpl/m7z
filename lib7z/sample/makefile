@@ -1,7 +1,7 @@
 PROG=sample
 M7Z_DIR=../
 
-CXXFLAGS += -std=c++11 -stdlib=libc++ -mmacosx-version-min=10.9
+CXXFLAGS += -std=c++11 -stdlib=libc++ -mmacosx-version-min=12
 
 .PHONY: all
 all: $(PROG)

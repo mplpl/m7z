@@ -22,6 +22,7 @@
 #include "../Compress/LzhDecoder.h"
 
 #include "IArchive.h"
+#include "LhArjOut.h"
 
 #include "Common/ItemNameUtils.h"
 
@@ -448,11 +449,13 @@ STDMETHODIMP COutStreamWithCRC::Write(const void *data, UInt32 size, UInt32 *pro
 
 struct CItemEx: public CItem
 {
+  UInt64 HeaderPosition;
   UInt64 DataPosition;
 };
 
 class CHandler:
   public IInArchive,
+  public IOutArchive,
   public ISetProperties,
   public CMyUnknownImp
 {
@@ -462,18 +465,24 @@ class CHandler:
   UInt32 _errorFlags;
   bool _isArc;
   iconv_t _convBaseToUtf8 = (iconv_t)-1;
+  iconv_t _convBaseFromUtf8 = (iconv_t)-1;
+  NLhArjOut::CLevel _level;
 public:
   MY_QUERYINTERFACE_BEGIN2(IInArchive)
+  MY_QUERYINTERFACE_ENTRY(IOutArchive)
   MY_QUERYINTERFACE_ENTRY(ISetProperties)
   MY_QUERYINTERFACE_END
   MY_ADDREF_RELEASE
     
   INTERFACE_IInArchive(;)
+  INTERFACE_IOutArchive(;)
   CHandler();
   ~CHandler()
   {
     if (_convBaseToUtf8 != (iconv_t)-1)
       iconv_close(_convBaseToUtf8);
+    if (_convBaseFromUtf8 != (iconv_t)-1)
+      iconv_close(_convBaseFromUtf8);
   }
   STDMETHOD(SetProperties)(const wchar_t * const *names, const PROPVARIANT *values, UInt32 numProps);
 };
@@ -522,7 +531,13 @@ STDMETHODIMP CHandler::GetProperty(UInt32 index, PROPID propID, PROPVARIANT *val
         }
         else
         {
-          s = NItemName::WinNameToOSName(MultiByteToUnicodeString3(item.GetName(), _convBaseToUtf8));
+          s = MultiByteToUnicodeString3(item.GetName(), _convBaseToUtf8);
+          // the separator is the byte 0x5C, which is not a backslash in every
+          // encoding: it is the yen sign in Shift_JIS
+          const UString separator = MultiByteToUnicodeString3(AString("\\"), _convBaseToUtf8);
+          if (separator.Len() == 1)
+            s.Replace(separator[0], WCHAR_PATH_SEPARATOR);
+          s = NItemName::WinNameToOSName(s);
         }
       if (!s.IsEmpty())
       {
@@ -590,6 +605,7 @@ STDMETHODIMP CHandler::Open(IInStream *stream,
     for (;;)
     {
       CItemEx item;
+      item.HeaderPosition = _phySize;
       bool filled;
       HRESULT result = GetNextItem(stream, filled, item);
       RINOK(stream->Seek(0, STREAM_SEEK_CUR, &item.DataPosition));
@@ -812,20 +828,118 @@ STDMETHODIMP CHandler::SetProperties(const wchar_t * const *names, const PROPVAR
         if (prop.vt == VT_BSTR)
         {
           AString codePage = UnicodeStringToMultiByte(prop.bstrVal);
+          if (_convBaseToUtf8 != (iconv_t)-1)
+            iconv_close(_convBaseToUtf8);
+          if (_convBaseFromUtf8 != (iconv_t)-1)
+            iconv_close(_convBaseFromUtf8);
           _convBaseToUtf8 = iconv_open("UTF-8-MAC", codePage);
+          _convBaseFromUtf8 = iconv_open(codePage, "UTF-8-MAC");
         }
     }
     else
     {
-      return E_INVALIDARG;
+      RINOK(_level.SetProperty(name, prop));
     }
   }
   return S_OK;
 }
 
+struct COutFormat: public NLhArjOut::CFormat
+{
+  const CObjectVector<CItemEx> &Items;
+
+  COutFormat(const CObjectVector<CItemEx> &items): Items(items)
+  {
+    Params = &k_LhEnc_Lh5;
+    MaxNameLen = 220;
+    MaxChar = 0xFF; // ISO-8859-1, as on the Amiga
+  }
+
+  UInt32 CalcCrc(const Byte *data, size_t size) const
+  {
+    CCRC crc;
+    crc.Update(data, size);
+    return crc.GetDigest();
+  }
+
+  // Level 0 header, which every LHA program understands
+  static void Make(const char *method, const NLhArjOut::CHeaderInfo &h, CByteBuffer &buf)
+  {
+    const unsigned nameLen = h.Name.Len() + (h.IsDir ? 1 : 0);
+    buf.Free();
+    buf.Alloc(24 + nameLen);
+    Byte *p = buf;
+    p[0] = (Byte)(22 + nameLen);
+    memcpy(p + 2, method, kMethodIdSize);
+    SetUi32(p + 7, h.PackSize);
+    SetUi32(p + 11, h.Size);
+    SetUi32(p + 15, h.DosTime);
+    p[19] = 2;
+    p[20] = 0; // level
+    p[21] = (Byte)nameLen;
+    for (unsigned i = 0; i < nameLen; i++)
+    {
+      const char c = (i < h.Name.Len() ? h.Name[i] : '/');
+      p[22 + i] = (Byte)(c == '/' ? '\\' : c);
+    }
+    SetUi16(p + 22 + nameLen, (UInt16)h.Crc);
+    p[1] = CalcSum(p + 2, 22 + nameLen);
+  }
+
+  void MakeHeader(const NLhArjOut::CHeaderInfo &h, CByteBuffer &buf) const
+  {
+    Make(h.IsDir ? "-lhd-" : h.Packed ? "-lh5-" : "-lh0-", h, buf);
+  }
+
+  HRESULT MakeRenamedHeader(UInt32 index, const NLhArjOut::CHeaderInfo &h, CByteBuffer &buf) const
+  {
+    const CItemEx &item = Items[index];
+    if (item.IsDir() != h.IsDir)
+      return E_INVALIDARG;
+    NLhArjOut::CHeaderInfo h2 = h;
+    h2.PackSize = item.PackSize;
+    h2.Size = item.Size;
+    h2.Crc = item.CRC;
+    Make((const char *)item.Method, h2, buf);
+    return S_OK;
+  }
+
+  void GetPlace(UInt32 index, UInt64 &headerPos, UInt64 &dataPos, UInt64 &packSize) const
+  {
+    const CItemEx &item = Items[index];
+    headerPos = item.HeaderPosition;
+    dataPos = item.DataPosition;
+    packSize = item.PackSize;
+  }
+};
+
+STDMETHODIMP CHandler::GetFileTimeType(UInt32 *type)
+{
+  *type = NFileTimeType::kDOS;
+  return S_OK;
+}
+
+STDMETHODIMP CHandler::UpdateItems(ISequentialOutStream *outStream, UInt32 numItems,
+    IArchiveUpdateCallback *callback)
+{
+  COM_TRY_BEGIN
+  if (!callback)
+    return E_FAIL;
+  if (_stream && (!_isArc || _errorFlags != 0)) // do not rewrite damaged archives
+    return E_NOTIMPL;
+  COutFormat format(_items);
+  format.FromUtf8 = _convBaseFromUtf8;
+  format.ToUtf8 = _convBaseToUtf8;
+  RINOK(NLhArjOut::WriteItems(format, _stream, outStream, _items.Size(), numItems,
+      _level.Level == 0, callback));
+  const Byte endMark = 0;
+  return WriteStream(outStream, &endMark, 1);
+  COM_TRY_END
+}
+
 static const Byte k_Signature[] = { '-', 'l', 'h' };
 
-REGISTER_ARC_I(
+REGISTER_ARC_IO(
   "Lzh", "lzh lha", 0, 6,
   k_Signature,
   2,

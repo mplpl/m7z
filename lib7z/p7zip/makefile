@@ -10,7 +10,8 @@ COMMON_FLAGS= \
 	-DUNICODE \
 	-D_UNICODE \
 	-DUNIX_USE_WIN_FILE \
-	-mmacosx-version-min=10.9 \
+	-Wno-c++11-narrowing \
+	-mmacosx-version-min=12 \
 	-arch arm64 \
 	-arch x86_64
 

@@ -12,14 +12,13 @@
 using namespace lib7z;
 using namespace Lib7zReturnCode;
 
-class lib7zTest : public ::testing::Test 
+class CommonTest : public ::testing::Test, public ::testing::WithParamInterface<const wchar_t *>
 {
     protected:
-
-		std::wstring arch1 = L"/tmp/1.7z";
-    	std::wstring arch2 = L"/tmp/2.7z";
-    	std::wstring arch3 = L"/tmp/3.7z";
-        std::wstring arch4 = L"/tmp/4.bz2";
+    
+        std::wstring arch1;
+    	std::wstring arch2;
+    	std::wstring arch3;
     
         std::vector<std::wstring> testFiles = {L"/tmp/t1/1.tmp", L"/tmp/t1/2.tmp", L"/tmp/t1/3.tmp"};
         std::vector<std::wstring> testFiles2 ={L"t1/1.tmp", L"t1/2.tmp", L"t1/3.tmp"};
@@ -30,14 +29,9 @@ class lib7zTest : public ::testing::Test
 
         virtual void SetUp()
         {
-            //testFiles.push_back(L"/tmp/t1/1.tmp");
-            //testFiles.push_back(L"/tmp/t1/2.tmp");
-            //testFiles.push_back(L"/tmp/t1/3.tmp");
-            
-            //testFiles2.push_back(L"t1/1.tmp");
-            //testFiles2.push_back(L"t1/2.tmp");
-            //testFiles2.push_back(L"t1/3.tmp");
-                                
+            arch1 = std::wstring(L"/tmp/1.") + GetParam();
+            arch2 = std::wstring(L"/tmp/2.") + GetParam();
+            arch3 = std::wstring(L"/tmp/3.") + GetParam();
             generateTestFiles();
         }
         
@@ -83,9 +77,6 @@ class lib7zTest : public ::testing::Test
 		    std::string arch3cs(arch3.begin(), arch3.end());
 		    remove(arch3cs.c_str());
             
-            std::string arch4cs(arch4.begin(), arch4.end());
-            remove(arch4cs.c_str());
-
 		    std::string archDir1cs(archDir1.begin(), archDir1.end());
             std::ostringstream os1;
             os1 << "rm -rf " << archDir1cs;
@@ -124,13 +115,32 @@ class lib7zTest : public ::testing::Test
 		    //printAll(retValue);
 		    return retValue.size();
 		}
-
+    
+        std::wstring baseName(std::wstring const &path)
+        {
+          return path.substr(path.find_last_of(L"/\\") + 1);
+        }
+    
+        void readFile(std::wstring path, std::wstring &data)
+        {
+            std::string pathcs(path.begin(), path.end());
+            std::wifstream in(pathcs.c_str(), std::ios::binary);
+            data.assign(std::istreambuf_iterator<wchar_t>(in), std::istreambuf_iterator<wchar_t>());
+        }
+    
 		MLCallbackTest ucallback;
 	    std::vector<DirectoryItem> retValue;
 };
 
+INSTANTIATE_TEST_CASE_P(Formats, CommonTest, ::testing::Values(L"7z", L"zip", L"wim", L"arj", L"lha", L"tar"));
 
-TEST_F(lib7zTest, PackingAndList) 
+class HeaderProtectionTest : public CommonTest {};
+INSTANTIATE_TEST_CASE_P(Formats, HeaderProtectionTest, ::testing::Values(L"7z"));
+
+class EncryptionTest : public CommonTest {};
+INSTANTIATE_TEST_CASE_P(Formats, EncryptionTest, ::testing::Values(L"7z", L"zip"));
+
+TEST_P(CommonTest, PackingAndList)
 {
 	std::vector<std::wstring> files;
     files.push_back(archDir1);
@@ -140,7 +150,7 @@ TEST_F(lib7zTest, PackingAndList)
     ASSERT_EQ(list(arch1), 4) << "Incorrect number of items listes";
 }
 
-TEST_F(lib7zTest, PackingSelectedAndList) 
+TEST_P(CommonTest, PackingSelectedAndList)
 {
 	std::vector<std::wstring> files;
     files.push_back(testFiles[0]);
@@ -151,7 +161,7 @@ TEST_F(lib7zTest, PackingSelectedAndList)
     ASSERT_EQ(list(arch3), 2) << "Incorrect number of items listes";
 }
 
-TEST_F(lib7zTest, ExtractSelected)
+TEST_P(CommonTest, ExtractSelected)
 {
 	std::vector<std::wstring> files;
 	files.push_back(archDir1);
@@ -163,12 +173,21 @@ TEST_F(lib7zTest, ExtractSelected)
     files.push_back(testFiles2[2]);
     result = MLExtractFromArchive(arch2, archDir2, files, ucallback);
     ASSERT_EQ(result, 0) << "Error while extracting archive (" << result << ":" << result << ")";
-
+    
+    // check content
+    for (int i = 1; i <= 2; i++)
+    {
+        std::wstring a, b;
+        readFile(archDir1 + L"/" + baseName(testFiles2[i]), a);
+        readFile(archDir2 + L"/" + baseName(testFiles2[i]), b);
+        ASSERT_EQ(a, b) << "Error in extracted file " << baseName(testFiles2[i])
+                        << " content (" << a << ":" << b << ")";
+    }
 }
 
-TEST_F(lib7zTest, PackAndExtractEncrypted)
+TEST_P(EncryptionTest, PackAndExtractEncrypted)
 {
-	std::vector<std::wstring> files;
+    std::vector<std::wstring> files;
     files.push_back(archDir1);
     ucallback.setPassword(L"test");
     int result = MLAddToArchive(arch2, files, ucallback);
@@ -179,14 +198,25 @@ TEST_F(lib7zTest, PackAndExtractEncrypted)
     result = MLExtractFromArchive(arch2, archDir3, files, ucallback);
     EXPECT_EQ(result, 0) << "Error while extracting archive (" << result << ":" << result << ")";
     
+    // check content
+    std::wstring a, b;
+    for (auto it = testFiles2.begin(); it != testFiles2.end(); ++it)
+    {
+        readFile(archDir1 + L"/" + baseName(testFiles2[0]), a);
+        readFile(archDir3 + L"/" + testFiles2[0], b);
+        ASSERT_EQ(a, b) << "Error in extracted file " << baseName(testFiles2[0])
+                        << " content (" << a << ":" << b << ")";
+    }
+    
     files.clear();
     ucallback.setPassword(L"");
     result = MLExtractFromArchive(arch2, archDir3, files, ucallback);
-    EXPECT_EQ(result, ExtractOperationResult::kDataErrorPassword) << "Incorrect return while extracting encrypted archive with wrong password("
+    EXPECT_TRUE(result == ExtractOperationResult::kWrongPassword ||
+                result == ExtractOperationResult::kDataErrorPassword) << "Incorrect return while extracting encrypted archive with wrong password("
     	 << result << ":" << result << ")\n";
 }
 
-TEST_F(lib7zTest, PackAndListWithHeaderEncrypted)
+TEST_P(HeaderProtectionTest, PackAndListWithHeaderEncrypted)
 {
     std::vector<std::wstring> files;
     files.push_back(archDir1);
@@ -203,7 +233,7 @@ TEST_F(lib7zTest, PackAndListWithHeaderEncrypted)
     ASSERT_EQ(lresult, 1) << "Encrypted archive listed even with wrong password";
 }
 
-TEST_F(lib7zTest, DoubleExtract)
+TEST_P(CommonTest, DoubleExtract)
 {
     std::vector<std::wstring> files;
     files.push_back(testFiles[1]);
@@ -223,20 +253,7 @@ TEST_F(lib7zTest, DoubleExtract)
 
 }
 
-TEST_F(lib7zTest, Bz2Test)
-{
-    // I found an issue with older version of m7z about EXC_BAD_ACCESS during extract
-    std::vector<std::wstring> files;
-    files.push_back(testFiles[1]);
-    int result = MLAddToArchive(arch4, files, ucallback);
-    ASSERT_EQ(result, 0) << "Error while compressing bz2 archive (" << result << ":" << result << ")";
-    
-    files.clear();
-    result = MLExtractFromArchive(arch4, archDir3, files, ucallback);
-    ASSERT_EQ(result, 0) << "Error while extracting archive (" << result << ":" << result << ")";
-}
-
-TEST_F(lib7zTest, RenameTest)
+TEST_P(CommonTest, RenameTest)
 {
     std::vector<std::wstring> files;
     files.push_back(testFiles[0]);
@@ -257,7 +274,7 @@ TEST_F(lib7zTest, RenameTest)
     ASSERT_EQ(retValue[0].name, L"1.tmp.new") << "Item has not been renamed";
 }
 
-TEST_F(lib7zTest, AddWithExclusionsWildcards)
+TEST_P(CommonTest, AddWithExclusionsWildcards)
 {
     std::vector<std::wstring> files;
     files.push_back(testFiles[0]);
@@ -275,7 +292,7 @@ TEST_F(lib7zTest, AddWithExclusionsWildcards)
     ASSERT_EQ(retValue[0].name, L"1.tmp") << "Item has not been excluded";
 }
 
-TEST_F(lib7zTest, ExtractWithExclusionsWildcards)
+TEST_P(CommonTest, ExtractWithExclusionsWildcards)
 {
     int result = MLAddToArchive(arch2, testFiles, ucallback);
     ASSERT_EQ(result, 0) << "Error while compressing archive (" << result << ":" << result << ")";
@@ -306,7 +323,7 @@ TEST_F(lib7zTest, ExtractWithExclusionsWildcards)
     ASSERT_EQ(count, 2) << "Item not filtered";
 }
 
-TEST_F(lib7zTest, Delete)
+TEST_P(CommonTest, Delete)
 {
     int result = MLAddToArchive(arch2, testFiles, ucallback);
     ASSERT_EQ(result, 0) << "Error while compressing archive (" << result << ":" << result << ")";
@@ -317,7 +334,7 @@ TEST_F(lib7zTest, Delete)
     ASSERT_EQ(result, 0) << "Eerror while deleting from archive (" << result << ":" << result << ")";
 }
 
-TEST_F(lib7zTest, PackingMissingFile)
+TEST_P(CommonTest, PackingMissingFile)
 {
     std::vector<std::wstring> files;
     files.push_back(L"/tmp/missing_file");
@@ -325,7 +342,7 @@ TEST_F(lib7zTest, PackingMissingFile)
     ASSERT_EQ(result, ABORT) << "No-error while compressing archive (" << result << ":" << result << ")";
 }
 
-TEST_F(lib7zTest, ExtractMissingFile)
+TEST_P(CommonTest, ExtractMissingFile)
 {
     int result = MLAddToArchive(arch2, testFiles, ucallback);
     ASSERT_EQ(result, 0) << "Error while compressing archive (" << result << ":" << result << ")";
@@ -336,7 +353,7 @@ TEST_F(lib7zTest, ExtractMissingFile)
     ASSERT_EQ(result, CANTFINDINARCHIVE) << "No-error while extracting archive (" << result << ":" << result << ")";
 }
 
-TEST_F(lib7zTest, DeleteMissingFile)
+TEST_P(CommonTest, DeleteMissingFile)
 {
     int result = MLAddToArchive(arch2, testFiles, ucallback);
     ASSERT_EQ(result, 0) << "Error while compressing archive (" << result << ":" << result << ")";
@@ -347,3 +364,104 @@ TEST_F(lib7zTest, DeleteMissingFile)
     ASSERT_EQ(result, CANTFINDINARCHIVE) << "No-error while deleting from archive (" << result << ":" << result << ")";
 }
 
+// create, list, update, rename, delete and extract
+class SingletonsTest : public CommonTest {};
+INSTANTIATE_TEST_CASE_P(Formats, SingletonsTest, ::testing::Values(L"bz", L"bz2", L"gz", L"xz"));
+
+TEST_P(SingletonsTest, PackUnpack)
+{
+    // I found an issue with older version of m7z about EXC_BAD_ACCESS during extract
+    std::vector<std::wstring> files;
+    files.push_back(testFiles[1]);
+    int result = MLAddToArchive(arch1, files, ucallback);
+    ASSERT_EQ(result, 0) << "Error while compressing archive (" << result << ":" << result << ")";
+    
+    files.clear();
+    result = MLExtractFromArchive(arch1, archDir3, files, ucallback);
+    ASSERT_EQ(result, 0) << "Error while extracting archive (" << result << ":" << result << ")";
+}
+
+class FileNamesEncodingTest : public CommonTest
+{
+    protected:
+        virtual void TearDown()
+        {
+            remove(localized);
+            remove(accented);
+            CommonTest::TearDown();
+        }
+
+        const char *localized = "/tmp/t1/żółć.txt";
+    
+        // "e" + combining acute accent, as macOS often gives it
+        const char *accented = "/tmp/t1/cafe\xCC\x81.txt";
+};
+
+INSTANTIATE_TEST_CASE_P(Formats, FileNamesEncodingTest, ::testing::Values(L"zip", L"lha", L"arj"));
+
+TEST_P(FileNamesEncodingTest, Encoding1)
+{
+    std::ofstream(localized) << "x";
+    std::vector<std::wstring> files = {L"/tmp/t1/żółć.txt"};
+    
+    ASSERT_EQ(MLAddToArchive(arch1, files, ucallback, false, 5, L"", L"CP852"), 0);
+    std::vector<DirectoryItem> items;
+    ASSERT_EQ(MLListArchive(arch1, items, ucallback, L"CP852"), 0);
+    ASSERT_EQ(items.size(), 1u);
+    ASSERT_TRUE(items[0].name == L"żółć.txt");
+}
+
+TEST_P(FileNamesEncodingTest, Encoding2)
+{
+    std::ofstream(accented) << "x";
+    std::vector<std::wstring> files = {L"/tmp/t1/caf\u00E9.txt"};
+
+    ASSERT_EQ(MLAddToArchive(arch1, files, ucallback, false, 5, L"", L"CP850"), 0);
+    std::vector<DirectoryItem> items;
+    ASSERT_EQ(MLListArchive(arch1, items, ucallback, L"CP850"), 0);
+    ASSERT_EQ(items.size(), 1u);
+    ASSERT_TRUE(items[0].name == L"caf\u00E9.txt");
+}
+
+class LhaArjSpecialTest : public FileNamesEncodingTest {};
+INSTANTIATE_TEST_CASE_P(Formats, LhaArjSpecialTest, ::testing::Values(L"lha", L"arj"));
+
+TEST_P(LhaArjSpecialTest, EncodingRename)
+{
+    std::ofstream(accented) << "x";
+    std::vector<std::wstring> files = {L"/tmp/t1/caf\u00E9.txt"};
+
+    ASSERT_EQ(MLAddToArchive(arch1, files, ucallback, false, 5, L"", L"CP850"), 0);
+    
+    // the archive holds the CP850 code of the letter
+    std::wstring data;
+    readFile(std::wstring(arch1.begin(), arch1.end()).c_str(), data);
+    
+    // a name that the encoding does not have is refused, and the archive stays as it was
+    files = {L"caf\u00E9.txt", L"\u65E5\u672C.txt"};
+    ASSERT_NE(MLRenameItemsInArchive(arch1, files, ucallback, L"", L"CP850"), 0);
+    std::wstring data2;
+    readFile(std::wstring(arch1.begin(), arch1.end()).c_str(), data2);
+    ASSERT_TRUE(data == data2);
+}
+
+TEST_P(LhaArjSpecialTest, ShiftJisFolders)
+{
+    // in Shift_JIS the second letter ends with the byte 0x5C, like a separator
+    const std::wstring name = L"t1/\u65E5\u8868.txt";
+    std::vector<std::wstring> files = {archDir1};
+    ASSERT_EQ(MLAddToArchive(arch1, files, ucallback, false, 5, L"", L"SHIFT_JIS"), 0);
+    files = {L"t1/1.tmp", name};
+    ASSERT_EQ(MLRenameItemsInArchive(arch1, files, ucallback, L"", L"SHIFT_JIS"), 0);
+
+    std::vector<DirectoryItem> items;
+    ASSERT_EQ(MLListArchive(arch1, items, ucallback, L"SHIFT_JIS"), 0);
+    int found = 0;
+    for (auto it = items.begin(); it < items.end(); it++)
+        if (it->name == name || it->name == L"t1/2.tmp") found++;
+    ASSERT_EQ(found, 2);
+
+    // a yen sign has the same code as the separator
+    files = {L"t1/2.tmp", L"t1/\u00A5.tmp"};
+    ASSERT_NE(MLRenameItemsInArchive(arch1, files, ucallback, L"", L"SHIFT_JIS"), 0);
+}

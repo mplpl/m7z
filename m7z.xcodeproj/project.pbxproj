@@ -482,6 +482,7 @@
 		C12DBFDF1D7DFB60003C8A2B /* makefile in Sources */ = {isa = PBXBuildFile; fileRef = C12DBDFF1D7DFB60003C8A2B /* makefile */; };
 		C12DBFE01D7DFB60003C8A2B /* PipeLen.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C12DBE031D7DFB60003C8A2B /* PipeLen.cpp */; };
 		C12DBFE11D7DFB60003C8A2B /* pl32.asm in Sources */ = {isa = PBXBuildFile; fileRef = C12DBE041D7DFB60003C8A2B /* pl32.asm */; };
+		C12DCA042EF0A000003C8A2B /* LhEnc.c in Sources */ = {isa = PBXBuildFile; fileRef = C12DCA012EF0A000003C8A2B /* LhEnc.c */; };
 		C16EEB46248E371800C1F115 /* libiconv.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = C16EEB45248E370C00C1F115 /* libiconv.tbd */; };
 		C1CB94DE1CF2006300F45681 /* MLExtractCallbackWrapper.h in Headers */ = {isa = PBXBuildFile; fileRef = C1CB94D91CF2006300F45681 /* MLExtractCallbackWrapper.h */; };
 		C1CB94E01CF2006300F45681 /* MLListCallbackWrapper.h in Headers */ = {isa = PBXBuildFile; fileRef = C1CB94DB1CF2006300F45681 /* MLListCallbackWrapper.h */; };
@@ -1821,6 +1822,10 @@
 		C12DBE101D7DFB60003C8A2B /* file_P7ZIP.py */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.script.python; path = file_P7ZIP.py; sourceTree = "<group>"; };
 		C12DBE111D7DFB60003C8A2B /* file_TestUI.py */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.script.python; path = file_TestUI.py; sourceTree = "<group>"; };
 		C12DBE121D7DFB60003C8A2B /* generate.py */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.script.python; path = generate.py; sourceTree = "<group>"; };
+		C12DCA012EF0A000003C8A2B /* LhEnc.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = LhEnc.c; sourceTree = "<group>"; };
+		C12DCA022EF0A000003C8A2B /* LhEnc.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = LhEnc.h; sourceTree = "<group>"; };
+		C12DCA032EF0A000003C8A2B /* LhArjOut.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = LhArjOut.h; sourceTree = "<group>"; };
+		C15FA92830E2C5A900B3C2B6 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		C16E95EB1CDA7E2B00A26E86 /* lib7z.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = lib7z.cpp; path = lib7z/lib7z.cpp; sourceTree = "<group>"; };
 		C16E95EE1CDA7E2B00A26E86 /* MLExtractCallbackWrapper.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = MLExtractCallbackWrapper.cpp; path = lib7z/MLExtractCallbackWrapper.cpp; sourceTree = "<group>"; };
 		C16E95EF1CDA7E2B00A26E86 /* MLUpdateCallbackWrapper.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = MLUpdateCallbackWrapper.cpp; path = lib7z/MLUpdateCallbackWrapper.cpp; sourceTree = "<group>"; };
@@ -1869,6 +1874,7 @@
 		6BA394241CA051AD001FD2C5 = {
 			isa = PBXGroup;
 			children = (
+				C15FA92830E2C5A900B3C2B6 /* README.md */,
 				6BBBCC7A1DE447D400EEE565 /* LICENSE.md */,
 				C1C24C4C1CA09DA000F54EA9 /* lib7z */,
 				6BA394301CA051AE001FD2C5 /* m7z */,
@@ -2074,6 +2080,8 @@
 				C12DB8AF1D7DFB5E003C8A2B /* Compiler.h */,
 				C12DB8B01D7DFB5E003C8A2B /* CpuArch.c */,
 				C12DB8B11D7DFB5E003C8A2B /* CpuArch.h */,
+				C12DCA012EF0A000003C8A2B /* LhEnc.c */,
+				C12DCA022EF0A000003C8A2B /* LhEnc.h */,
 				C12DB8B21D7DFB5E003C8A2B /* Delta.c */,
 				C12DB8B31D7DFB5E003C8A2B /* Delta.h */,
 				C12DB8B41D7DFB5E003C8A2B /* HuffEnc.c */,
@@ -2291,6 +2299,7 @@
 				C12DB9641D7DFB5E003C8A2B /* IhexHandler.cpp */,
 				C12DB9651D7DFB5E003C8A2B /* Iso */,
 				C12DB96E1D7DFB5E003C8A2B /* LzhHandler.cpp */,
+				C12DCA032EF0A000003C8A2B /* LhArjOut.h */,
 				C12DB96F1D7DFB5E003C8A2B /* LzmaHandler.cpp */,
 				C12DB9701D7DFB5E003C8A2B /* MachoHandler.cpp */,
 				C12DB9711D7DFB5E003C8A2B /* MbrHandler.cpp */,
@@ -4977,6 +4986,7 @@
 				C12DBF071D7DFB60003C8A2B /* Rar5Decoder.cpp in Sources */,
 				C12DBEBB1D7DFB60003C8A2B /* OutMemStream.cpp in Sources */,
 				C12DBE231D7DFB60003C8A2B /* CpuArch.c in Sources */,
+				C12DCA042EF0A000003C8A2B /* LhEnc.c in Sources */,
 				C12DBF0A1D7DFB60003C8A2B /* XpressDecoder.cpp in Sources */,
 				C12DBF7A1D7DFB60003C8A2B /* ProgressDialog2_rc.cpp in Sources */,
 				C12DBEEE1D7DFB60003C8A2B /* lzham_vector.cpp in Sources */,
@@ -5051,7 +5061,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 10.9;
+				MACOSX_DEPLOYMENT_TARGET = "";
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = macosx;
@@ -5103,7 +5113,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 10.9;
+				MACOSX_DEPLOYMENT_TARGET = "";
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = macosx;
 				VERSIONING_SYSTEM = "apple-generic";

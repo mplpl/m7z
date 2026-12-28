@@ -29,6 +29,8 @@ BwtSort.o : $(P7ZIP_PATH)/C/BwtSort.c
 	$(CC) $(CFLAGS) $(P7ZIP_PATH)/C/BwtSort.c
 CpuArch.o : $(P7ZIP_PATH)/C/CpuArch.c
 	$(CC) $(CFLAGS) $(P7ZIP_PATH)/C/CpuArch.c
+LhEnc.o : $(P7ZIP_PATH)/C/LhEnc.c
+	$(CC) $(CFLAGS) $(P7ZIP_PATH)/C/LhEnc.c
 Delta.o : $(P7ZIP_PATH)/C/Delta.c
 	$(CC) $(CFLAGS) $(P7ZIP_PATH)/C/Delta.c
 HuffEnc.o : $(P7ZIP_PATH)/C/HuffEnc.c

@@ -23,6 +23,8 @@
 #include "Common/ItemNameUtils.h"
 #include "Common/OutStreamWithCRC.h"
 
+#include "LhArjOut.h"
+
 namespace NCompress {
 namespace NArj {
 namespace NDecoder {
@@ -398,6 +400,7 @@ struct CItem
   // Byte FirstChapter;
   // Byte LastChapter;
   
+  UInt64 HeaderPosition;
   UInt64 DataPosition;
   
   bool IsEncrypted() const { return (Flags & NFlags::kGarbled) != 0; }
@@ -583,27 +586,35 @@ HRESULT CArc::GetNextItem(CItem &item, bool &filled)
 
 class CHandler:
   public IInArchive,
+  public IOutArchive,
   public ISetProperties,
   public CMyUnknownImp
 {
   CObjectVector<CItem> _items;
   CMyComPtr<IInStream> _stream;
   UInt64 _phySize;
+  UInt64 _mainHeaderSize;
   CArc _arc;
   iconv_t _convBaseToUtf8 = (iconv_t)-1;
+  iconv_t _convBaseFromUtf8 = (iconv_t)-1;
+  NLhArjOut::CLevel _level;
 public:
   MY_QUERYINTERFACE_BEGIN2(IInArchive)
+  MY_QUERYINTERFACE_ENTRY(IOutArchive)
   MY_QUERYINTERFACE_ENTRY(ISetProperties)
   MY_QUERYINTERFACE_END
   MY_ADDREF_RELEASE
     
   INTERFACE_IInArchive(;)
+  INTERFACE_IOutArchive(;)
 
   HRESULT Open2(IInStream *inStream, IArchiveOpenCallback *callback);
   ~CHandler()
   {
     if (_convBaseToUtf8 != (iconv_t)-1)
       iconv_close(_convBaseToUtf8);
+    if (_convBaseFromUtf8 != (iconv_t)-1)
+      iconv_close(_convBaseFromUtf8);
   }
   STDMETHOD(SetProperties)(const wchar_t * const *names, const PROPVARIANT *values, UInt32 numProps);
 };
@@ -750,6 +761,7 @@ HRESULT CHandler::Open2(IInStream *inStream, IArchiveOpenCallback *callback)
 
   RINOK(_arc.Open());
 
+  _mainHeaderSize = _arc.Processed;
   _phySize = _arc.Processed;
   if (_arc.Header.ArchiveSize != 0)
     _phySize = (UInt64)_arc.Header.ArchiveSize + _arc.Header.SecurSize;
@@ -760,6 +772,7 @@ HRESULT CHandler::Open2(IInStream *inStream, IArchiveOpenCallback *callback)
     bool filled;
 
     _arc.Error = k_ErrorType_OK;
+    item.HeaderPosition = _arc.Processed;
     RINOK(_arc.GetNextItem(item, filled));
 
     if (_arc.Error != k_ErrorType_OK)
@@ -995,20 +1008,159 @@ STDMETHODIMP CHandler::SetProperties(const wchar_t * const *names, const PROPVAR
       if (prop.vt == VT_BSTR)
       {
         AString codePage = UnicodeStringToMultiByte(prop.bstrVal);
+        if (_convBaseToUtf8 != (iconv_t)-1)
+          iconv_close(_convBaseToUtf8);
+        if (_convBaseFromUtf8 != (iconv_t)-1)
+          iconv_close(_convBaseFromUtf8);
         _convBaseToUtf8 = iconv_open("UTF-8-MAC", codePage);
+        _convBaseFromUtf8 = iconv_open(codePage, "UTF-8-MAC");
       }
     }
     else
     {
-      return E_INVALIDARG;
+      RINOK(_level.SetProperty(name, prop));
     }
   }
   return S_OK;
 }
 
+struct COutFormat: public NLhArjOut::CFormat
+{
+  const CObjectVector<CItem> &Items;
+
+  COutFormat(const CObjectVector<CItem> &items): Items(items)
+  {
+    Params = &k_LhEnc_Arj;
+    MaxNameLen = 500;
+    MaxChar = 0x7E; // readers guess a DOS code page for anything else
+  }
+
+  UInt32 CalcCrc(const Byte *data, size_t size) const { return CrcCalc(data, size); }
+
+  static void Make(Byte type, Byte method, UInt16 accessMode,
+      const NLhArjOut::CHeaderInfo &h, const AString &comment, CByteBuffer &buf)
+  {
+    const unsigned blockSize = kBlockSizeMin + h.Name.Len() + 1 + comment.Len() + 1;
+    buf.Free();
+    buf.Alloc(4 + blockSize + 4 + 2);
+    memset(buf, 0, buf.Size());
+    Byte *p = buf;
+    p[0] = kSig0;
+    p[1] = kSig1;
+    SetUi16(p + 2, (UInt16)blockSize);
+    p += 4;
+    p[0] = kBlockSizeMin; // size of the fixed part
+    p[1] = 3; // archiver version
+    p[2] = 1; // version needed to extract
+    p[3] = NHostOS::kMSDOS; // also means that times are in DOS format
+    p[4] = NFlags::kPathSym;
+    p[5] = method;
+    p[6] = type;
+    SetUi32(p + 8, h.DosTime);
+    if (type == NFileType::kArchiveHeader)
+    {
+      SetUi32(p + 12, h.DosTime);
+    }
+    else
+    {
+      SetUi32(p + 12, h.PackSize);
+      SetUi32(p + 16, h.Size);
+      SetUi32(p + 20, h.Crc);
+      SetUi16(p + 26, accessMode);
+    }
+    const int slash = h.Name.ReverseFind('/');
+    SetUi16(p + 24, (UInt16)(slash + 1));
+    memcpy(p + kBlockSizeMin, h.Name.Ptr(), h.Name.Len());
+    memcpy(p + kBlockSizeMin + h.Name.Len() + 1, comment.Ptr(), comment.Len());
+    SetUi32(p + blockSize, CrcCalc(p, blockSize));
+    // the last two bytes: no extended header
+  }
+
+  void MakeHeader(const NLhArjOut::CHeaderInfo &h, CByteBuffer &buf) const
+  {
+    Make((Byte)(h.IsDir ? NFileType::kDirectory : NFileType::kBinary), (Byte)(h.Packed ? 1 : 0),
+        (UInt16)(h.IsDir ? FILE_ATTRIBUTE_DIRECTORY : FILE_ATTRIBUTE_ARCHIVE), h, AString(), buf);
+  }
+
+  HRESULT MakeRenamedHeader(UInt32 index, const NLhArjOut::CHeaderInfo &h, CByteBuffer &buf) const
+  {
+    const CItem &item = Items[index];
+    if (item.IsEncrypted())
+      return E_NOTIMPL;
+    if (item.IsDir() != h.IsDir
+        || kBlockSizeMin + h.Name.Len() + item.Comment.Len() + 2 > kBlockSizeMax)
+      return E_INVALIDARG;
+    NLhArjOut::CHeaderInfo h2 = h;
+    h2.PackSize = item.PackSize;
+    h2.Size = item.Size;
+    h2.Crc = item.FileCRC;
+    Make(item.FileType, item.Method,
+        (UInt16)(h.IsDir ? FILE_ATTRIBUTE_DIRECTORY : FILE_ATTRIBUTE_ARCHIVE), h2, item.Comment, buf);
+    return S_OK;
+  }
+
+  void GetPlace(UInt32 index, UInt64 &headerPos, UInt64 &dataPos, UInt64 &packSize) const
+  {
+    const CItem &item = Items[index];
+    headerPos = item.HeaderPosition;
+    dataPos = item.DataPosition;
+    packSize = item.PackSize;
+  }
+};
+
+STDMETHODIMP CHandler::GetFileTimeType(UInt32 *type)
+{
+  *type = NFileTimeType::kDOS;
+  return S_OK;
+}
+
+STDMETHODIMP CHandler::UpdateItems(ISequentialOutStream *outStream, UInt32 numItems,
+    IArchiveUpdateCallback *callback)
+{
+  COM_TRY_BEGIN
+  if (!callback)
+    return E_FAIL;
+  COutFormat format(_items);
+  format.FromUtf8 = _convBaseFromUtf8;
+  format.ToUtf8 = _convBaseToUtf8;
+  if (_stream)
+  {
+    // Damaged, secured and multi-volume archives can not be rewritten safely.
+    if (_arc.Error != k_ErrorType_OK || _arc.Header.ArchiveSize != 0 || _arc.Header.SecurSize != 0)
+      return E_NOTIMPL;
+    FOR_VECTOR (i, _items)
+      if (_items[i].IsSplitBefore() || _items[i].IsSplitAfter())
+        return E_NOTIMPL;
+    CByteBuffer buf((size_t)_mainHeaderSize);
+    RINOK(_stream->Seek(0, STREAM_SEEK_SET, NULL));
+    RINOK(ReadStream_FALSE(_stream, buf, buf.Size()));
+    RINOK(WriteStream(outStream, buf, buf.Size()));
+  }
+  else
+  {
+    NLhArjOut::CHeaderInfo h;
+    FILETIME utc, local;
+    h.Name = "ARCHIVE.ARJ";
+    h.IsDir = h.Packed = false;
+    h.PackSize = h.Size = h.Crc = 0;
+    h.DosTime = NLhArjOut::kDosTime1980;
+    NTime::GetCurUtcFileTime(utc);
+    if (FileTimeToLocalFileTime(&utc, &local))
+      NTime::FileTimeToDosTime(local, h.DosTime);
+    CByteBuffer buf;
+    COutFormat::Make(NFileType::kArchiveHeader, 0, 0, h, AString(), buf);
+    RINOK(WriteStream(outStream, buf, buf.Size()));
+  }
+  RINOK(NLhArjOut::WriteItems(format, _stream, outStream, _items.Size(), numItems,
+      _level.Level == 0, callback));
+  const Byte endMark[4] = { kSig0, kSig1, 0, 0 };
+  return WriteStream(outStream, endMark, 4);
+  COM_TRY_END
+}
+
 static const Byte k_Signature[] = { kSig0, kSig1 };
 
-REGISTER_ARC_I(
+REGISTER_ARC_IO(
   "Arj", "arj", 0, 4,
   k_Signature,
   0,

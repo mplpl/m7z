@@ -7,24 +7,25 @@ The following archives are supported:
 * 7z
 * zip
 * tar (excluding support for removing files)
-* win
-
-(read-only)
-* rar
-* xar
-* iso
-* udf
-* lha
-* lzh
+* wim
+* lha, lzh
 * arj
-* rpm
-* cpio
-* tgz, tbz, tbz2, tb2, taz
+
+(create-read-only)
 * bz
 * bz2
 * gz
-* lzma
 * xz
+
+(read-only)
+* tgz, tbz, tbz2, tb2, taz
+* rar
+- xar
+* iso
+* udf
+* rpm
+* cpio
+- lzma
 * Z          
 * cab
 * chm
