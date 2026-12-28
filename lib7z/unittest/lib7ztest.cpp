@@ -114,7 +114,7 @@ protected:
     std::vector<DirectoryItem> retValue;
 };
 
-INSTANTIATE_TEST_CASE_P(Formats, CommonTest, ::testing::Values(L"7z", L"zip", L"wim", L"arj", L"lha", L"tar"));
+INSTANTIATE_TEST_CASE_P(Formats, CommonTest, ::testing::Values(L"7z", L"zip", L"wim", L"arj", L"lha", L"lzh", L"tar"));
 
 class HeaderProtectionTest : public CommonTest {};
 INSTANTIATE_TEST_CASE_P(Formats, HeaderProtectionTest, ::testing::Values(L"7z"));
@@ -378,7 +378,7 @@ protected:
     const char *accented = "/tmp/lib7z_tests/cafe\xCC\x81.txt";
 };
 
-INSTANTIATE_TEST_CASE_P(Formats, FileNamesEncodingTest, ::testing::Values(L"zip", L"lha", L"arj"));
+INSTANTIATE_TEST_CASE_P(Formats, FileNamesEncodingTest, ::testing::Values(L"zip", L"lha", L"lzh", L"arj"));
 
 TEST_P(FileNamesEncodingTest, Encoding1)
 {
@@ -405,7 +405,7 @@ TEST_P(FileNamesEncodingTest, Encoding2)
 }
 
 class LhaArjSpecialTest : public FileNamesEncodingTest {};
-INSTANTIATE_TEST_CASE_P(Formats, LhaArjSpecialTest, ::testing::Values(L"lha", L"arj"));
+INSTANTIATE_TEST_CASE_P(Formats, LhaArjSpecialTest, ::testing::Values(L"lha", L"lzh", L"arj"));
 
 TEST_P(LhaArjSpecialTest, EncodingRename)
 {
