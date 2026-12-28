@@ -14,122 +14,122 @@ using namespace Lib7zReturnCode;
 
 class CommonTest : public ::testing::Test, public ::testing::WithParamInterface<const wchar_t *>
 {
-    protected:
+protected:
     
-        std::wstring arch1;
-    	std::wstring arch2;
-    	std::wstring arch3;
-    
-        std::vector<std::wstring> testFiles = {L"/tmp/t1/1.tmp", L"/tmp/t1/2.tmp", L"/tmp/t1/3.tmp"};
-        std::vector<std::wstring> testFiles2 ={L"t1/1.tmp", L"t1/2.tmp", L"t1/3.tmp"};
-    
-        std::wstring archDir1 = L"/tmp/t1";
-    	std::wstring archDir2 = L"/tmp/t2";
-    	std::wstring archDir3 = L"/tmp/t3";
+    std::wstring arch1;
+    std::wstring arch2;
+    std::wstring arch3;
 
-        virtual void SetUp()
-        {
-            arch1 = std::wstring(L"/tmp/1.") + GetParam();
-            arch2 = std::wstring(L"/tmp/2.") + GetParam();
-            arch3 = std::wstring(L"/tmp/3.") + GetParam();
-            generateTestFiles();
-        }
+    std::vector<std::wstring> testFiles = {L"/tmp/t1/1.tmp", L"/tmp/t1/2.tmp", L"/tmp/t1/3.tmp"};
+    std::vector<std::wstring> testFiles2 ={L"t1/1.tmp", L"t1/2.tmp", L"t1/3.tmp"};
+
+    std::wstring archDir1 = L"/tmp/t1";
+    std::wstring archDir2 = L"/tmp/t2";
+    std::wstring archDir3 = L"/tmp/t3";
+
+    virtual void SetUp()
+    {
+        arch1 = std::wstring(L"/tmp/1.") + GetParam();
+        arch2 = std::wstring(L"/tmp/2.") + GetParam();
+        arch3 = std::wstring(L"/tmp/3.") + GetParam();
+        generateTestFiles();
+    }
+    
+    virtual void TearDown()
+    {
+        deleteTestFiles();
+    }
+                        
+    void generateTestFiles()
+    {
+        std::string archDir1cs(archDir1.begin(), archDir1.end());
+        mkdir(archDir1cs.c_str(), S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH);
         
-        virtual void TearDown() 
-        {
-            deleteTestFiles();
+        std::string archDir2cs(archDir2.begin(), archDir2.end());
+        mkdir(archDir1cs.c_str(), S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH);
+        
+        std::string archDir3cs(archDir3.begin(), archDir3.end());
+        mkdir(archDir1cs.c_str(), S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH);
+        
+        for (auto it = testFiles.begin(); it < testFiles.end(); it++) {
+            std::string fname( it->begin(), it->end());
+            std::ofstream fout(fname.c_str());
+            for (int i = 0; i < 10000; i++)
+            {
+                fout << "wferfjhefjkvhdfhivwerqepojvqs,c xsfvjsfhvqwr";
+            }
+            fout.close();
         }
-                            
-    	void generateTestFiles()
-		{
-			std::string archDir1cs(archDir1.begin(), archDir1.end());
-			mkdir(archDir1cs.c_str(), S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH);
-			
-			std::string archDir2cs(archDir2.begin(), archDir2.end());
-			mkdir(archDir1cs.c_str(), S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH);
-			
-			std::string archDir3cs(archDir3.begin(), archDir3.end());
-			mkdir(archDir1cs.c_str(), S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH);
-			
-		    for (auto it = testFiles.begin(); it < testFiles.end(); it++) {
-		        std::string fname( it->begin(), it->end());
-		        std::ofstream fout(fname.c_str());
-		        for (int i = 0; i < 10000; i++)
-		        {
-		            fout << "wferfjhefjkvhdfhivwerqepojvqs,c xsfvjsfhvqwr";
-		        }
-		        fout.close();
-		    }
-		}
+    }
 
-		void deleteTestFiles() 
-		{
-			for (auto it = testFiles.begin(); it < testFiles.end(); it++) {
-		        std::string fname(it->begin(), it->end());
-		        remove(fname.c_str());
-		    }
-		    std::string arch1cs(arch1.begin(), arch1.end());
-		    remove(arch1cs.c_str());
-
-		    std::string arch2cs(arch2.begin(), arch2.end());
-		    remove(arch2cs.c_str());
-
-		    std::string arch3cs(arch3.begin(), arch3.end());
-		    remove(arch3cs.c_str());
-            
-		    std::string archDir1cs(archDir1.begin(), archDir1.end());
-            std::ostringstream os1;
-            os1 << "rm -rf " << archDir1cs;
-            system(os1.str().c_str());
-			
-            std::string archDir2cs(archDir2.begin(), archDir2.end());
-            std::ostringstream os2;
-            os2 << "rm -rf " << archDir2cs;
-            system(os2.str().c_str());
-			
-			std::string archDir3cs(archDir3.begin(), archDir3.end());
-            std::ostringstream os3;
-            os3 << "rm -rf " << archDir3cs;
-            system(os3.str().c_str());
-		}
-
-		void printAll(std::vector<DirectoryItem> &retValue)
-		{
-		    for (auto it = retValue.begin(); it < retValue.end(); it++) {
-		        std::wcout << it->name.c_str()
-                    << "    " << it->size
-                    << "     " << it->sizeCompressed
-                    << "     " << it->attrs.c_str()
-                    << "     " << it->creationTime.c_str()
-                    << "     " << it->modificationTime.c_str()
-                    << "     " << it->accessTime.c_str()
-                    << "\n";
-		    }
-		}
-
-		int list(std::wstring arch)
-		{
-			std::vector<DirectoryItem> retValue;
-		    int result = MLListArchive(arch, retValue, ucallback);
-		    EXPECT_EQ(result, 0) << "Error while listing archive (" << result << ":" << result << ")";
-		    //printAll(retValue);
-		    return retValue.size();
-		}
-    
-        std::wstring baseName(std::wstring const &path)
-        {
-          return path.substr(path.find_last_of(L"/\\") + 1);
+    void deleteTestFiles()
+    {
+        for (auto it = testFiles.begin(); it < testFiles.end(); it++) {
+            std::string fname(it->begin(), it->end());
+            remove(fname.c_str());
         }
-    
-        void readFile(std::wstring path, std::wstring &data)
-        {
-            std::string pathcs(path.begin(), path.end());
-            std::wifstream in(pathcs.c_str(), std::ios::binary);
-            data.assign(std::istreambuf_iterator<wchar_t>(in), std::istreambuf_iterator<wchar_t>());
+        std::string arch1cs(arch1.begin(), arch1.end());
+        remove(arch1cs.c_str());
+
+        std::string arch2cs(arch2.begin(), arch2.end());
+        remove(arch2cs.c_str());
+
+        std::string arch3cs(arch3.begin(), arch3.end());
+        remove(arch3cs.c_str());
+        
+        std::string archDir1cs(archDir1.begin(), archDir1.end());
+        std::ostringstream os1;
+        os1 << "rm -rf " << archDir1cs;
+        system(os1.str().c_str());
+        
+        std::string archDir2cs(archDir2.begin(), archDir2.end());
+        std::ostringstream os2;
+        os2 << "rm -rf " << archDir2cs;
+        system(os2.str().c_str());
+        
+        std::string archDir3cs(archDir3.begin(), archDir3.end());
+        std::ostringstream os3;
+        os3 << "rm -rf " << archDir3cs;
+        system(os3.str().c_str());
+    }
+
+    void printAll(std::vector<DirectoryItem> &retValue)
+    {
+        for (auto it = retValue.begin(); it < retValue.end(); it++) {
+            std::wcout << it->name.c_str()
+                << "    " << it->size
+                << "     " << it->sizeCompressed
+                << "     " << it->attrs.c_str()
+                << "     " << it->creationTime.c_str()
+                << "     " << it->modificationTime.c_str()
+                << "     " << it->accessTime.c_str()
+                << "\n";
         }
-    
-		MLCallbackTest ucallback;
-	    std::vector<DirectoryItem> retValue;
+    }
+
+    int list(std::wstring arch)
+    {
+        std::vector<DirectoryItem> retValue;
+        int result = MLListArchive(arch, retValue, ucallback);
+        EXPECT_EQ(result, 0) << "Error while listing archive (" << result << ":" << result << ")";
+        //printAll(retValue);
+        return retValue.size();
+    }
+
+    std::wstring baseName(std::wstring const &path)
+    {
+      return path.substr(path.find_last_of(L"/\\") + 1);
+    }
+
+    void readFile(std::wstring path, std::wstring &data)
+    {
+        std::string pathcs(path.begin(), path.end());
+        std::wifstream in(pathcs.c_str(), std::ios::binary);
+        data.assign(std::istreambuf_iterator<wchar_t>(in), std::istreambuf_iterator<wchar_t>());
+    }
+
+    MLCallbackTest ucallback;
+    std::vector<DirectoryItem> retValue;
 };
 
 INSTANTIATE_TEST_CASE_P(Formats, CommonTest, ::testing::Values(L"7z", L"zip", L"wim", L"arj", L"lha", L"tar"));
@@ -383,18 +383,19 @@ TEST_P(SingletonsTest, PackUnpack)
 
 class FileNamesEncodingTest : public CommonTest
 {
-    protected:
-        virtual void TearDown()
-        {
-            remove(localized);
-            remove(accented);
-            CommonTest::TearDown();
-        }
-
-        const char *localized = "/tmp/t1/żółć.txt";
+protected:
     
-        // "e" + combining acute accent, as macOS often gives it
-        const char *accented = "/tmp/t1/cafe\xCC\x81.txt";
+    virtual void TearDown()
+    {
+        remove(localized);
+        remove(accented);
+        CommonTest::TearDown();
+    }
+
+    const char *localized = "/tmp/t1/żółć.txt";
+
+    // "e" + combining acute accent, as macOS often gives it
+    const char *accented = "/tmp/t1/cafe\xCC\x81.txt";
 };
 
 INSTANTIATE_TEST_CASE_P(Formats, FileNamesEncodingTest, ::testing::Values(L"zip", L"lha", L"arj"));
