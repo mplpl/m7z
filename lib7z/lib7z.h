@@ -1,7 +1,7 @@
 /*!
     C++ iterface of lib7z library
  */
-// Copyright @ 2016-2022 MPL. All rights reserved.
+// Copyright @ 2016-2026 MPL. All rights reserved.
 
 #ifndef __LIB7Z_H__
 #define __LIB7Z_H__
@@ -46,6 +46,9 @@ extern LIB7ZRC MLListArchive(std::wstring archiveName, std::vector<DirectoryItem
     \param storeCreatedTime store file creation time
     \param moveToArchive should the input files be deleted after the operation
     \param exclusionWildcards list of wildcards used to exclude items from adding to the archive
+    \param parameters format specific parameters, as for the -m switch of 7z but without '-m';
+        for adf: "fs=ofs" (default) or "fs=ffs", and "format=dd" (default, 880 KB)
+        or "format=hd" (1760 KB), and "name=My Disk" (default "Untitled", up to 30 characters)
     \return 0 = OK, <>0 = error - one of standard errors (see Lib7zReturnCode) or user defined
         error returned from callback function.
  */
@@ -54,7 +57,8 @@ extern LIB7ZRC MLAddToArchive(std::wstring archiveName, std::vector<std::wstring
                               int compressionLevel = 9, std::wstring workDir = L"",
                               std::wstring encoding = L"", bool storeCreatedTime = false,
                               bool moveToArchive = false,
-                              std::vector<std::wstring> exclusionWildcards = std::vector<std::wstring>());
+                              std::vector<std::wstring> exclusionWildcards = std::vector<std::wstring>(),
+                              std::vector<std::wstring> parameters = std::vector<std::wstring>());
 
 /*!
     Extract selected files from archive or all the files and store them in given

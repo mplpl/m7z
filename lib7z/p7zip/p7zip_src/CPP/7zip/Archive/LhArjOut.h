@@ -110,7 +110,7 @@ static HRESULT ConvertName(const CFormat &f, const wchar_t *s, AString &res)
     if (c == WCHAR_PATH_SEPARATOR)
       c = '/';
     else if (c == '\\' || c > 0x10FFFF)
-      return E_INVALIDARG;
+      return E_WRONG_FILE_NAME;
     if (c == '/' && name.IsEmpty())
       continue;
     if (c > 0xFFFF) // the conversion functions work with UTF-16 units
@@ -123,8 +123,8 @@ static HRESULT ConvertName(const CFormat &f, const wchar_t *s, AString &res)
   }
   while (!name.IsEmpty() && name.Back() == L'/')
     name.DeleteBack();
-  if (name.IsEmpty() || name.Len() > f.MaxNameLen)
-    return E_INVALIDARG;
+    if (name.IsEmpty()) return E_INVALIDARG;
+    if (name.Len() > f.MaxNameLen) return E_NAME_TO_LONG;
 
   // composed form: one code for a letter with its accent
   name = MultiByteToUnicodeString(UnicodeStringToMultiByte(name));
@@ -133,23 +133,23 @@ static HRESULT ConvertName(const CFormat &f, const wchar_t *s, AString &res)
   {
     res = UnicodeStringToMultiByte3(name, f.FromUtf8);
     if (MultiByteToUnicodeString3(res, f.ToUtf8) != name)
-      return E_INVALIDARG;
+      return E_WRONG_FILE_NAME;
     // Shift_JIS has the yen sign at the code of the backslash, so in a name
     // it would turn into a path separator
     const UString separator = MultiByteToUnicodeString3(AString("\\"), f.ToUtf8);
     if (separator.Len() == 1 && name.Find(separator[0]) >= 0)
-      return E_INVALIDARG;
+      return E_WRONG_FILE_NAME;
   }
   else
   {
     for (unsigned i = 0; i < name.Len(); i++)
     {
       if ((UInt32)name[i] > f.MaxChar)
-        return E_INVALIDARG;
+        return E_WRONG_FILE_NAME;
       res += (char)(Byte)name[i];
     }
   }
-  return (res.IsEmpty() || res.Len() > f.MaxNameLen) ? E_INVALIDARG : S_OK;
+  return (res.IsEmpty()) ? E_INVALIDARG : (res.Len() > f.MaxNameLen) ? E_PATH_TO_LONG : S_OK;
 }
 
 static HRESULT GetUpdateItem(const CFormat &f, IArchiveUpdateCallback *callback, UInt32 i, CUpdateItem &ui)

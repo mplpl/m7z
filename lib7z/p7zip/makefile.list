@@ -54,6 +54,9 @@ XzIn.o \
 7zRegister.o \
 7zSpecStream.o \
 7zUpdate.o \
+AdfDiskReader.o \
+AdfDiskWriter.o \
+AdfHandler.o \
 ApmHandler.o \
 ArHandler.o \
 ArjHandler.o \

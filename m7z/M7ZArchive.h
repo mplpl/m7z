@@ -13,6 +13,8 @@ enum M7ZReturnCode
 {
     M7Z_RC_OK                  = 0x00000000L,
     M7Z_RC_FERROR              = 0x00000001L,
+    M7Z_RC_FILE_EXISTS         = 0x00000011L, // EEXIST
+    M7Z_RC_DISKFULL            = 0x0000001CL,   // ENOSPC: also when an ADF disk is too small
     M7Z_RC_NOTIMPL             = 0x80004001L,
     M7Z_RC_NOINTERFACE         = 0x80004002L,
     M7Z_RC_ABORT               = 0x80004004L,
@@ -20,6 +22,9 @@ enum M7ZReturnCode
     M7Z_RC_INVALIDFUNCTION     = 0x80030001L,
     M7Z_RC_OUTOFMEMORY         = 0x8007000EL,
     M7Z_RC_INVALIDARG          = 0x80070057L,
+    M7Z_RC_PATH_TO_LONG        = 0x90070001L,
+    M7Z_RC_NAME_TO_LONG        = 0x90070002L,
+    M7Z_RC_WRONG_FILE_NAME     = 0x90070003L,
     M7Z_RC_CANTLOADCODECS      = 300001L,
     M7Z_RC_UOINITFAILED        = 300002L,
     M7Z_RC_CANTCREATEOUTDIR    = 300003L,
@@ -189,6 +194,14 @@ compressionLevel:(NSInteger)compressionLevel
 @property (readonly) BOOL storeCreatedTime;
 @property (assign) id<M7ZArchiveDelegate> delegate;
 @property NSString *workDir;
+
+/**
+    Format specific parameters used when adding items, as for the -m switch of 7z
+    but without '-m'.
+    For adf: @"fs=ofs" (default) or @"fs=ffs", and @"format=dd" (default, 880 KB)
+    or @"format=hd" (1760 KB), and @"name=My Disk" (default "Untitled", up to 30 characters).
+ */
+@property (copy) NSArray<NSString *> *customParameters;
 
 +(NSArray<NSString *> *)supportedEncodings;
 

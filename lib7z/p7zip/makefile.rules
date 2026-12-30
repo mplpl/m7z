@@ -109,6 +109,12 @@ XzIn.o : $(P7ZIP_PATH)/C/XzIn.c
 	$(CXX) $(CXXFLAGS) $(P7ZIP_PATH)/CPP/7zip/Archive/7z/7zSpecStream.cpp
 7zUpdate.o : $(P7ZIP_PATH)/CPP/7zip/Archive/7z/7zUpdate.cpp
 	$(CXX) $(CXXFLAGS) $(P7ZIP_PATH)/CPP/7zip/Archive/7z/7zUpdate.cpp
+AdfDiskReader.o : $(P7ZIP_PATH)/CPP/7zip/Archive/Adf/AdfDiskReader.cpp
+	$(CXX) $(CXXFLAGS) $(P7ZIP_PATH)/CPP/7zip/Archive/Adf/AdfDiskReader.cpp
+AdfDiskWriter.o : $(P7ZIP_PATH)/CPP/7zip/Archive/Adf/AdfDiskWriter.cpp
+	$(CXX) $(CXXFLAGS) $(P7ZIP_PATH)/CPP/7zip/Archive/Adf/AdfDiskWriter.cpp
+AdfHandler.o : $(P7ZIP_PATH)/CPP/7zip/Archive/Adf/AdfHandler.cpp
+	$(CXX) $(CXXFLAGS) $(P7ZIP_PATH)/CPP/7zip/Archive/Adf/AdfHandler.cpp
 ApmHandler.o : $(P7ZIP_PATH)/CPP/7zip/Archive/ApmHandler.cpp
 	$(CXX) $(CXXFLAGS) $(P7ZIP_PATH)/CPP/7zip/Archive/ApmHandler.cpp
 ArHandler.o : $(P7ZIP_PATH)/CPP/7zip/Archive/ArHandler.cpp

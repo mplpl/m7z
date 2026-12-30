@@ -4,9 +4,11 @@
 #include "gtest/gtest.h"
 #include "../lib7z.h"
 #include "MLCallbackTest.h"
+#include "AdfImage.h"
 #include <fstream>
 #include <iostream>
 #include <sys/stat.h>
+#include <unistd.h>
 #include <dirent.h>
 
 using namespace lib7z;
@@ -44,16 +46,34 @@ protected:
                         
     void generateTestFiles()
     {
+        if (access("/tmp/lib7z_tests", F_OK))
+        {
+            ASSERT_EQ(mkdir("/tmp/lib7z_tests", S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH), 0);
+        }
+        
+        auto tempdir = tempDir();
+        std::string tempDirCs(tempdir.begin(), tempdir.end());
+        if (access(tempDirCs.c_str(), F_OK))
+        {
+            ASSERT_EQ(mkdir(tempDirCs.c_str(), S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH), 0);
+        }
+        
         std::string testDirCs(testDir.begin(), testDir.end());
-        mkdir(testDirCs.c_str(), S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH);
+        if (access(testDirCs.c_str(), F_OK))
+        {
+            ASSERT_EQ(mkdir(testDirCs.c_str(), S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH), 0);
+        }
         
         std::string outDirCs(outDir.begin(), outDir.end());
-        mkdir(outDirCs.c_str(), S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH);
+        if (access(outDirCs.c_str(), F_OK))
+        {
+            ASSERT_EQ(mkdir(outDirCs.c_str(), S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH), 0);
+        }
         
         for (auto it = testFiles.begin(); it < testFiles.end(); it++) {
             std::string fname( it->begin(), it->end());
             std::ofstream fout(fname.c_str());
-            for (int i = 0; i < 10000; i++)
+            for (int i = 0; i < 5000; i++)
             {
                 fout << "wferfjhefjkvhdfhivwerqepojvqs,c xsfvjsfhvqwr";
             }
@@ -63,16 +83,7 @@ protected:
 
     void deleteTestFiles()
     {
-        std::string testDirCs(testDir.begin(), testDir.end());
-        std::ostringstream os1;
-        os1 << "rm -rf " << testDirCs;
-        system(os1.str().c_str());
-                
-        auto tempdir = tempDir();
-        std::string tempdirCs(tempdir.begin(), tempdir.end());
-        std::ostringstream os4;
-        os4 << "rm -rf " << tempdirCs;
-        system(os4.str().c_str());
+        system("rm -rf /tmp/lib7z_tests");
     }
 
     void printAll(std::vector<DirectoryItem> &retValue)
@@ -102,25 +113,27 @@ protected:
     {
       return path.substr(path.find_last_of(L"/\\") + 1);
     }
-
-    void readFile(std::wstring path, std::wstring &data)
+    
+    std::string content(const std::wstring &path)
     {
-        std::string pathcs(path.begin(), path.end());
-        std::wifstream in(pathcs.c_str(), std::ios::binary);
-        data.assign(std::istreambuf_iterator<wchar_t>(in), std::istreambuf_iterator<wchar_t>());
+        std::ifstream in(std::string(path.begin(), path.end()).c_str(), std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
     }
-
+    
     MLCallbackTest ucallback;
     std::vector<DirectoryItem> retValue;
 };
 
-INSTANTIATE_TEST_CASE_P(Formats, CommonTest, ::testing::Values(L"7z", L"zip", L"wim", L"arj", L"lha", L"lzh", L"tar"));
+INSTANTIATE_TEST_CASE_P(Formats, CommonTest, ::testing::Values(L"7z", L"zip", L"wim", L"arj", L"lha", L"lzh", L"tar", L"adf"));
 
 class HeaderProtectionTest : public CommonTest {};
 INSTANTIATE_TEST_CASE_P(Formats, HeaderProtectionTest, ::testing::Values(L"7z"));
 
 class EncryptionTest : public CommonTest {};
 INSTANTIATE_TEST_CASE_P(Formats, EncryptionTest, ::testing::Values(L"7z", L"zip"));
+
+class UpdateTest : public CommonTest {};
+INSTANTIATE_TEST_CASE_P(Formats, UpdateTest, ::testing::Values(L"7z", L"zip", L"wim", L"arj", L"lha", L"lzh", L"tar"));
 
 TEST_P(CommonTest, PackingAndList)
 {
@@ -157,9 +170,8 @@ TEST_P(CommonTest, ExtractSelected)
     // check content
     for (int i = 1; i <= 2; i++)
     {
-        std::wstring a, b;
-        readFile(testDir + L"/" + baseName(testFiles2[i]), a);
-        readFile(outDir + L"/" + baseName(testFiles2[i]), b);
+        std::string a = content(testDir + L"/" + baseName(testFiles2[i]));
+        std::string b = content(outDir + L"/" + baseName(testFiles2[i]));
         ASSERT_EQ(a, b) << "Error in extracted file " << baseName(testFiles2[i])
                         << " content (" << a << ":" << b << ")";
     }
@@ -179,11 +191,10 @@ TEST_P(EncryptionTest, PackAndExtractEncrypted)
     EXPECT_EQ(result, 0) << "Error while extracting archive (" << result << ":" << result << ")";
     
     // check content
-    std::wstring a, b;
     for (auto it = testFiles2.begin(); it != testFiles2.end(); ++it)
     {
-        readFile(testDir + L"/" + baseName(testFiles2[0]), a);
-        readFile(outDir + L"/" + testFiles2[0], b);
+        std::string a = content(testDir + L"/" + baseName(testFiles2[0]));
+        std::string b = content(outDir + L"/" + testFiles2[0]);
         ASSERT_EQ(a, b) << "Error in extracted file " << baseName(testFiles2[0])
                         << " content (" << a << ":" << b << ")";
     }
@@ -233,7 +244,7 @@ TEST_P(CommonTest, DoubleExtract)
 
 }
 
-TEST_P(CommonTest, RenameTest)
+TEST_P(UpdateTest, RenameTest)
 {
     std::vector<std::wstring> files;
     files.push_back(testFiles[0]);
@@ -303,7 +314,7 @@ TEST_P(CommonTest, ExtractWithExclusionsWildcards)
     ASSERT_EQ(count, 2) << "Item not filtered";
 }
 
-TEST_P(CommonTest, Delete)
+TEST_P(UpdateTest, Delete)
 {
     int result = MLAddToArchive(archFile, testFiles, ucallback);
     ASSERT_EQ(result, 0) << "Error while compressing archive (" << result << ":" << result << ")";
@@ -364,21 +375,13 @@ TEST_P(SingletonsTest, PackUnpack)
 class FileNamesEncodingTest : public CommonTest
 {
 protected:
-    
-    virtual void TearDown()
-    {
-        remove(localized);
-        remove(accented);
-        CommonTest::TearDown();
-    }
-
     const char *localized = "/tmp/lib7z_tests/żółć.txt";
 
     // "e" + combining acute accent, as macOS often gives it
     const char *accented = "/tmp/lib7z_tests/cafe\xCC\x81.txt";
 };
 
-INSTANTIATE_TEST_CASE_P(Formats, FileNamesEncodingTest, ::testing::Values(L"zip", L"lha", L"lzh", L"arj"));
+INSTANTIATE_TEST_CASE_P(Formats, FileNamesEncodingTest, ::testing::Values(L"zip", L"lha", L"lzh", L"arj", L"adf"));
 
 TEST_P(FileNamesEncodingTest, Encoding1)
 {
@@ -415,14 +418,12 @@ TEST_P(LhaArjSpecialTest, EncodingRename)
     ASSERT_EQ(MLAddToArchive(archFile, files, ucallback, false, 5, L"", L"CP850"), 0);
     
     // the archive holds the CP850 code of the letter
-    std::wstring data;
-    readFile(std::wstring(archFile.begin(), archFile.end()).c_str(), data);
+    std::string data = content(archFile);
     
     // a name that the encoding does not have is refused, and the archive stays as it was
     files = {L"caf\u00E9.txt", L"\u65E5\u672C.txt"};
     ASSERT_NE(MLRenameItemsInArchive(archFile, files, ucallback, L"", L"CP850"), 0);
-    std::wstring data2;
-    readFile(std::wstring(archFile.begin(), archFile.end()).c_str(), data2);
+    std::string data2 = content(archFile);
     ASSERT_TRUE(data == data2);
 }
 
@@ -445,4 +446,152 @@ TEST_P(LhaArjSpecialTest, ShiftJisFolders)
     // a yen sign has the same code as the separator
     files = {L"t1/2.tmp", L"t1/\u00A5.tmp"};
     ASSERT_NE(MLRenameItemsInArchive(archFile, files, ucallback, L"", L"SHIFT_JIS"), 0);
+}
+
+
+class AdfSpecialTest : public CommonTest
+{
+protected:
+    const char *testBig = "/tmp/lib7z_tests/t1/big";
+};
+
+INSTANTIATE_TEST_CASE_P(Formats, AdfSpecialTest, ::testing::Values(L"adf"));
+
+TEST_P(AdfSpecialTest, NamesStayInOutputFolder)
+{
+    AdfImage image(true);
+    const unsigned folder = image.addFolder(AdfImage::root, 0, "..");
+    image.addFile(folder, 0, "../../x", "x");
+    image.write(archFile);
+
+    std::vector<DirectoryItem> items;
+    ASSERT_EQ(MLListArchive(archFile, items, ucallback), 0);
+    ASSERT_EQ(items.size(), 2u);
+    ASSERT_TRUE(items[0].name == L"_..");
+    ASSERT_TRUE(items[1].name == L"_../.._.._x");
+}
+
+TEST_P(AdfSpecialTest, NotAmigaDosDisk)
+{
+    AdfImage image(true);
+    image.data[AdfImage::root * AdfImage::blockSize + 100] ^= 1; // wrong checksum
+    image.write(archFile);
+
+    std::vector<DirectoryItem> items;
+    ASSERT_NE(MLListArchive(archFile, items, ucallback), 0);
+}
+
+TEST_P(AdfSpecialTest, ExistingDiskIsNotChanged)
+{
+    AdfImage image(true);
+    image.addFile(AdfImage::root, 0, "a", "x");
+    image.write(archFile);
+    const std::string before = content(archFile);
+
+    ASSERT_NE(MLAddToArchive(archFile, testFiles, ucallback), 0);
+    std::vector<std::wstring> files = {L"a"};
+    ASSERT_NE(MLDeleteFromArchive(archFile, files, ucallback), 0);
+    ASSERT_TRUE(content(archFile) == before);
+}
+
+TEST_P(AdfSpecialTest, TooBigFiles)
+{
+    std::ofstream(testBig) << std::string(860000, 'x');
+    std::vector<std::wstring> files = {testDir};
+    ASSERT_EQ(MLAddToArchive(archFile, files, ucallback), DISKFULL);
+    ASSERT_NE(access(std::string(archFile.begin(), archFile.end()).c_str(), F_OK), 0);
+}
+
+TEST_P(AdfSpecialTest, NamesThatDontFit)
+{
+    // 31 characters, a letter that is not in ISO-8859-1, and the same name in another case
+    const std::wstring names[] = {L"1234567890123456789012345678901", L"\u017C", L"2.TMP"};
+    const int errors[] = {(int)NAME_TO_LONG, (int)WRONG_FILE_NAME, (int)FILE_EXISTS};
+    for (int i = 0; i < 3; i++)
+    {
+        const std::wstring dir = tempDir() + L"/names";
+        const std::string dirCs(dir.begin(), dir.end());
+        mkdir(dirCs.c_str(), S_IRWXU);
+        std::vector<std::wstring> files = {L"/tmp/lib7z_tests/t1/2.tmp"};
+        const char *path = i == 1 ? "/\xC5\xBC" : i == 0 ? "/1234567890123456789012345678901" : "/2.TMP";
+        std::ofstream((dirCs + path).c_str()) << "x";
+        files.push_back(dir + L"/" + names[i]);
+        ASSERT_EQ(MLAddToArchive(archFile, files, ucallback), errors[i]) << i;
+        ASSERT_NE(access(std::string(archFile.begin(), archFile.end()).c_str(), F_OK), 0) << i;
+    }
+}
+
+TEST_P(AdfSpecialTest, CreateWithParameters)
+{
+    std::string big; // too big for a DD disk
+    for (int i = 0; i < 1000000; i++) big += (char)(i * 7 + i / 251);
+
+    const std::vector<std::wstring> all = {testDir};
+    for (int kind = 0; kind < 4; kind++)
+    {
+        const bool ffs = (kind & 1) != 0, hd = (kind & 2) != 0;
+        if (hd) std::ofstream(testBig) << big;
+        const std::wstring name = tempDir() + L"/kind" + std::to_wstring(kind) + L".adf";
+        const std::vector<std::wstring> params = {ffs ? L"fs=ffs" : L"fs=ofs", hd ? L"format=hd" : L"format=dd"};
+        ASSERT_EQ(MLAddToArchive(name, all, ucallback, false, 5, L"", L"", false, false, {}, params), 0) << kind;
+
+        const std::string data = content(name);
+        ASSERT_EQ(data.size(), hd ? 1802240u : 901120u);
+        ASSERT_EQ(data[3], ffs ? 1 : 0);
+        const std::wstring out = outDir + L"/" + std::to_wstring(kind);
+        ASSERT_EQ(MLExtractFromArchive(name, out, {}, ucallback), 0);
+        for (auto it = testFiles2.begin(); it < testFiles2.end(); it++)
+        {
+            ASSERT_TRUE(content(out + L"/" + *it) == content(L"/tmp/lib7z_tests/" + *it));
+        }
+        if (hd) ASSERT_TRUE(content(out + L"/t1/big") == big);
+    }
+}
+
+TEST_P(AdfSpecialTest, CreateWithWrongParameters)
+{
+    const std::vector<std::wstring> all = {testDir};
+    const std::wstring wrong[] = {L"fs=fat", L"fs", L"format=ed", L"filesystem=ffs", L""};
+    for (int i = 0; i < 5; i++)
+    {
+        const std::vector<std::wstring> params = {wrong[i]};
+        ASSERT_EQ(MLAddToArchive(archFile, all, ucallback, false, 5, L"", L"", false, false, {}, params),
+                  (int)INVALIDARG) << i;
+        ASSERT_NE(access(std::string(archFile.begin(), archFile.end()).c_str(), F_OK), 0) << i;
+    }
+}
+
+TEST_P(AdfSpecialTest, CreateWithDiskName)
+{
+    const struct { const wchar_t *param; const wchar_t *encoding; const char *name; } good[] = {
+        {L"fs=ofs", L"", "Untitled"},
+        {L"name=My Disk", L"", "My Disk"},
+        {L"NAME=a=b", L"", "a=b"},
+        {L"name=007", L"", "007"}, // not a number
+        {L"name=123456789012345678901234567890", L"", "123456789012345678901234567890"},
+        {L"name=Cafe\u0301", L"", "Caf\xE9"},
+        {L"name=\u017C", L"ISO-8859-2", "\xBF"},
+    };
+    for (size_t i = 0; i < sizeof(good) / sizeof(good[0]); i++)
+    {
+        const std::wstring name = tempDir() + L"/name" + std::to_wstring(i) + L".adf";
+        ASSERT_EQ(MLAddToArchive(name, testFiles, ucallback, false, 5, L"", good[i].encoding, false, false, {}, {good[i].param}), 0) << i;
+        const size_t pos = AdfImage::root * AdfImage::blockSize + 432;
+        const std::string data = content(name);
+        ASSERT_EQ(data.substr(pos + 1, data[pos]), good[i].name) << i;
+    }
+
+    const struct { const wchar_t *param; int error; } wrong[] = {
+        {L"name", (int)INVALIDARG},
+        {L"name=", (int)INVALIDARG},
+        {L"name=1234567890123456789012345678901", (int)NAME_TO_LONG},
+        {L"name=a:b", (int)WRONG_FILE_NAME},
+        {L"name=a/b", (int)WRONG_FILE_NAME},
+        {L"name=\u017C", (int)WRONG_FILE_NAME}, // not in ISO-8859-1
+    };
+    for (size_t i = 0; i < sizeof(wrong) / sizeof(wrong[0]); i++)
+    {
+        ASSERT_EQ(MLAddToArchive(archFile, testFiles, ucallback, false, 5, L"", L"", false, false, {}, {wrong[i].param}), wrong[i].error) << i;
+        ASSERT_NE(access(std::string(archFile.begin(), archFile.end()).c_str(), F_OK), 0) << i;
+    }
 }

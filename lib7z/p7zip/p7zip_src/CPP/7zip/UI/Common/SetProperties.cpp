@@ -59,6 +59,8 @@ HRESULT SetProperties(IUnknown *unknown, const CObjectVector<CProperty> &propert
             name.DeleteBack();
         }
       }
+      else if (name.IsEqualTo_Ascii_NoCase("name"))
+        propVariant = property.Value; // a text, also if it has only digits
       else
         ParseNumberString(property.Value, propVariant);
       realNames.Add(name);

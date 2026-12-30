@@ -16,16 +16,17 @@ The following archives are supported:
 * bz2
 * gz
 * xz
+* adf (Amiga floppy disks: reads and creates OFS and FFS disks of 880 KB or 1760 KB)
 
 (read-only)
 * tgz, tbz, tbz2, tb2, taz
 * rar
-- xar
+* xar
 * iso
 * udf
 * rpm
 * cpio
-- lzma
+* lzma
 * Z          
 * cab
 * chm

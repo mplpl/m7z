@@ -30,6 +30,8 @@ namespace Lib7zReturnCode {
     enum {
         OK                  = 0x00000000L,
         FERROR              = 0x00000001L,
+        FILE_EXISTS         = 0x00000011L, // EEXIST
+        DISKFULL            = 0x0000001CL, // ENOSPC: also when an ADF disk is too small for the files
         NOTIMPL             = 0x80004001L,
         NOINTERFACE         = 0x80004002L,
         ABORT               = 0x80004004L,
@@ -37,6 +39,9 @@ namespace Lib7zReturnCode {
         INVALIDFUNCTION     = 0x80030001L,
         OUTOFMEMORY         = 0x8007000EL,
         INVALIDARG          = 0x80070057L,
+        PATH_TO_LONG        = 0x90070001L,
+        NAME_TO_LONG        = 0x90070002L,
+        WRONG_FILE_NAME     = 0x90070003L,
         CANTLOADCODECS      = 300001L,
         UOINITFAILED        = 300002L,
         CANTCREATEOUTDIR    = 300003L,

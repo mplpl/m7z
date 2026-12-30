@@ -221,10 +221,14 @@ compressionLevel:(NSInteger)compressionLevel
     for (NSString *exclusionWildcard in exclusionWildcards) {
         exclusionWildcardsW.push_back([exclusionWildcard wstring]);
     }
+    std::vector<std::wstring> customParametersW;
+    for (NSString *parameter in self.customParameters) {
+        customParametersW.push_back([parameter wstring]);
+    }
     M7ZArchiveCallback cb(self.delegate);
     int ret = MLAddToArchive([self.name wstring], itemsW, cb, encryptHeader, (int)compressionLevel,
                              [self.workDir wstring], [self.encoding wstring], self.storeCreatedTime,
-                             moveToArchive, exclusionWildcardsW);
+                             moveToArchive, exclusionWildcardsW, customParametersW);
     return ret;
 }
 

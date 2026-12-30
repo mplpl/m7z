@@ -399,7 +399,8 @@ LIB7ZRC MLGenericCommand(std::wstring command, std::wstring archiveNameW,
                          bool encryptHeader, int compressionLevel, std::wstring workDir,
                          std::wstring encoding,
                          bool storeCreatedTime, bool moveToArchive,
-                         std::vector<std::wstring> exclusionWildcards)
+                         std::vector<std::wstring> exclusionWildcards,
+                         std::vector<std::wstring> parameters = std::vector<std::wstring>())
 {
     UString archiveName = archiveNameW.c_str();
     std::vector<UString> files;
@@ -447,6 +448,12 @@ LIB7ZRC MLGenericCommand(std::wstring command, std::wstring archiveNameW,
         std::wstringstream filter;
         filter << L"-xr!" << (*it);
         commandStrings.Add(filter.str().c_str());
+    }
+    
+    for (std::vector<std::wstring>::iterator it = parameters.begin(); it < parameters.end(); it++)
+    {
+        if (it->empty()) return Lib7zReturnCode::INVALIDARG;
+        commandStrings.Add((L"-m" + *it).c_str());
     }
     
     CArcCmdLineOptions options;
@@ -518,13 +525,14 @@ LIB7ZRC MLGenericCommand(std::wstring command, std::wstring archiveNameW,
 LIB7ZRC MLAddToArchive(std::wstring archiveNameW, std::vector<std::wstring> filesW, MLUpdateCallback &cb,
                        bool encryptHeader, int compressionLevel, std::wstring workDir,
                        std::wstring encoding, bool storeCreatedTime, bool moveToArchive,
-                       std::vector<std::wstring> exclusionWildcards)
+                       std::vector<std::wstring> exclusionWildcards,
+                       std::vector<std::wstring> parameters)
 {
     return MLGenericCommand(L"a", archiveNameW, filesW, cb,
                             encryptHeader, compressionLevel,
                             workDir, encoding,
                             storeCreatedTime, moveToArchive,
-                            exclusionWildcards);
+                            exclusionWildcards, parameters);
 }
 
 
