@@ -27,7 +27,7 @@ static void SetDate(Byte *p, const FILETIME &utc)
   if (!FileTimeToLocalFileTime(&utc, &localTime)
       || !NTime::GetSecondsSince1601(1978, 1, 1, 0, 0, 0, start))
   {
-      return;
+    return;
   }
   // in units of 1/50 second
   UInt64 t = (((UInt64)localTime.dwHighDateTime << 32) + localTime.dwLowDateTime) / 200000;
@@ -49,7 +49,7 @@ static bool AreNamesEqual(const AString &a, const AString &b)
   if (a.Len() != b.Len()) return false;
   for (unsigned i = 0; i < a.Len(); i++)
   {
-      if (UpperCase(a[i]) != UpperCase(b[i])) return false;
+    if (UpperCase(a[i]) != UpperCase(b[i])) return false;
   }
   return true;
 }
@@ -60,7 +60,7 @@ static unsigned GetSlot(const AString &name)
   UInt32 hash = name.Len();
   for (unsigned i = 0; i < name.Len(); i++)
   {
-      hash = (hash * 13 + (Byte)UpperCase(name[i])) & 0x7FF;
+    hash = (hash * 13 + (Byte)UpperCase(name[i])) & 0x7FF;
   }
   return hash % kNumSlots;
 }
@@ -91,7 +91,7 @@ HRESULT AddNewItem(const AString &path, bool isDir, const FILETIME &time,
     unsigned i;
     for (i = 0; i < newItems.Size(); i++)
     {
-        if (newItems[i].Parent == index && AreNamesEqual(newItems[i].Name, name)) break;
+      if (newItems[i].Parent == index && AreNamesEqual(newItems[i].Name, name)) break;
     }
     if (i == newItems.Size())
     {
@@ -154,7 +154,7 @@ UInt32 CDiskWriter::AddBlock()
 {
   while (_used[_next])
   {
-      if (++_next == _numBlocks) _next = 2;
+    if (++_next == _numBlocks) _next = 2;
   }
   _used[_next] = 1;
   _numFree--;
@@ -185,7 +185,7 @@ void CDiskWriter::SetHeader(UInt32 block, UInt32 parent, const AString &name, co
   Byte *link = GetBlock(parent) + kOffs_Table + GetSlot(name) * 4;
   while (GetBe32(link) != 0 && GetBe32(link) < block)
   {
-      link = GetBlock(GetBe32(link)) + kOffs_NextInSlot;
+    link = GetBlock(GetBe32(link)) + kOffs_NextInSlot;
   }
   SetBe32(p + kOffs_NextInSlot, GetBe32(link));
   SetBe32(link, block);
@@ -232,7 +232,7 @@ void CDiskWriter::AddFile(UInt32 parent, const AString &name, const FILETIME &ti
     Byte *p = GetBlock(block);
     if (_isFfs)
     {
-        link = NULL; // only the first block has its number outside of the table
+      link = NULL; // only the first block has its number outside of the table
     }
     else
     {
@@ -256,11 +256,11 @@ const CByteBuffer &CDiskWriter::Finish()
   Byte *bitmap = GetBlock(_bitmap);
   for (UInt32 i = 2; i < _numBlocks; i++)
   {
-      if (!_used[i])
-      {
-          Byte *p = bitmap + 4 + (i - 2) / 32 * 4;
-          SetBe32(p, GetBe32(p) | (UInt32)1 << ((i - 2) % 32));
-      }
+    if (!_used[i])
+    {
+      Byte *p = bitmap + 4 + (i - 2) / 32 * 4;
+      SetBe32(p, GetBe32(p) | (UInt32)1 << ((i - 2) % 32));
+    }
   }
   SetChecksum(_bitmap, 0);
 

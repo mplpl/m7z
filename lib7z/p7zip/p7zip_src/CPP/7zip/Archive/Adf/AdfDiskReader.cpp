@@ -49,7 +49,7 @@ static bool GetString(const Byte *p, unsigned maxLen, AString &s)
   if (len > maxLen) return false;
   for (unsigned i = 1; i <= len; i++)
   {
-      s += (p[i] == 0 ? '_' : (char)p[i]);
+    s += (p[i] == 0 ? '_' : (char)p[i]);
   }
   return true;
 }
@@ -62,7 +62,7 @@ static bool GetDate(const Byte *p, FILETIME &utc)
   const UInt32 ticks = GetBe32(p + 8);
   if ((days | mins | ticks) == 0 || days >= (1 << 17) || mins >= 24 * 60 || ticks >= 60 * 50)
   {
-      return false;
+    return false;
   }
   UInt64 t;
   if (!NTime::GetSecondsSince1601(1978, 1, 1, 0, 0, 0, t)) return false;
@@ -118,7 +118,7 @@ bool CDiskReader::AddItem(int parent, UInt32 block, const Byte *header)
   AString name;
   if (!GetString(header + kOffs_Name, kNameMax, name) || name.IsEmpty())
   {
-      return false;
+    return false;
   }
 
   CItem item;
@@ -253,7 +253,7 @@ AString CDiskReader::GetSoftLinkPath(const CItem &item) const
   const Byte *path = GetBlock(item.Header) + kOffs_Table;
   for (unsigned i = 0; i < kNumSlots * 4 && path[i] != 0; i++)
   {
-      s += (char)path[i];
+    s += (char)path[i];
   }
   return s;
 }
@@ -289,13 +289,13 @@ Int32 CDiskReader::ReadFile(const CItem &item, CByteBuffer &buf, size_t &process
       header = GetBlock(next);
       if (!header)
       {
-          return next < _numBlocks ?
-            NExtract::NOperationResult::kDataError :
-            NExtract::NOperationResult::kUnexpectedEnd;
+        return next < _numBlocks ?
+          NExtract::NOperationResult::kDataError :
+          NExtract::NOperationResult::kUnexpectedEnd;
       }
       if (GetBe32(header + kOffs_Type) != kType_Extension || !IsChecksumOK(header))
       {
-          return NExtract::NOperationResult::kDataError;
+        return NExtract::NOperationResult::kDataError;
       }
       slot = 0;
     }
@@ -305,9 +305,9 @@ Int32 CDiskReader::ReadFile(const CItem &item, CByteBuffer &buf, size_t &process
     const Byte *data = GetBlock(block);
     if (!data)
     {
-        return block < _numBlocks ?
-            NExtract::NOperationResult::kDataError :
-            NExtract::NOperationResult::kUnexpectedEnd;
+      return block < _numBlocks ?
+          NExtract::NOperationResult::kDataError :
+          NExtract::NOperationResult::kUnexpectedEnd;
     }
     size_t cur = size - processed;
     if (cur > dataPerBlock) cur = dataPerBlock;
@@ -315,11 +315,11 @@ Int32 CDiskReader::ReadFile(const CItem &item, CByteBuffer &buf, size_t &process
     {
       if (GetBe32(data) != kType_Data || GetBe32(data + 12) != cur)
       {
-          res = NExtract::NOperationResult::kDataError;
+        res = NExtract::NOperationResult::kDataError;
       }
       else if (!IsChecksumOK(data) && res == NExtract::NOperationResult::kOK)
       {
-          res = NExtract::NOperationResult::kCRCError;
+        res = NExtract::NOperationResult::kCRCError;
       }
       data += kOfsHeaderSize;
     }
