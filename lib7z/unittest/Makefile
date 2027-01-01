@@ -71,7 +71,7 @@ gtest_main.a : gtest-all.o gtest_main.o
 # gtest_main.a, depending on whether it defines its own main()
 # function.
 
-lib7ztest.o : $(USER_DIR)/lib7ztest.cpp $(USER_DIR)/AdfImage.h $(GTEST_HEADERS)
+lib7ztest.o : $(USER_DIR)/lib7ztest.cpp $(USER_DIR)/AdfImage.h $(USER_DIR)/LzxArchive.h $(GTEST_HEADERS)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $(USER_DIR)/lib7ztest.cpp
 
 MLCallbackTest.o : $(USER_DIR)/MLCallbackTest.cpp $(GTEST_HEADERS)

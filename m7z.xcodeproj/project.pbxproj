@@ -77,9 +77,6 @@
 		C12DBE4A1D7DFB60003C8A2B /* 7zRegister.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C12DB9241D7DFB5E003C8A2B /* 7zRegister.cpp */; };
 		C12DBE4B1D7DFB60003C8A2B /* 7zSpecStream.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C12DB9251D7DFB5E003C8A2B /* 7zSpecStream.cpp */; };
 		C12DBE4C1D7DFB60003C8A2B /* 7zUpdate.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C12DB9271D7DFB5E003C8A2B /* 7zUpdate.cpp */; };
-		C12DCA0C2EF0A000003C8A2B /* AdfDiskReader.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C12DCA0B2EF0A000003C8A2B /* AdfDiskReader.cpp */; };
-		C12DCA0F2EF0A000003C8A2B /* AdfDiskWriter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C12DCA0E2EF0A000003C8A2B /* AdfDiskWriter.cpp */; };
-		C12DCA062EF0A000003C8A2B /* AdfHandler.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C12DCA052EF0A000003C8A2B /* AdfHandler.cpp */; };
 		C12DBE4D1D7DFB60003C8A2B /* ApmHandler.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C12DB9291D7DFB5E003C8A2B /* ApmHandler.cpp */; };
 		C12DBE4E1D7DFB60003C8A2B /* ArchiveExports.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C12DB92A1D7DFB5E003C8A2B /* ArchiveExports.cpp */; };
 		C12DBE4F1D7DFB60003C8A2B /* ArHandler.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C12DB92B1D7DFB5E003C8A2B /* ArHandler.cpp */; };
@@ -486,6 +483,14 @@
 		C12DBFE01D7DFB60003C8A2B /* PipeLen.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C12DBE031D7DFB60003C8A2B /* PipeLen.cpp */; };
 		C12DBFE11D7DFB60003C8A2B /* pl32.asm in Sources */ = {isa = PBXBuildFile; fileRef = C12DBE041D7DFB60003C8A2B /* pl32.asm */; };
 		C12DCA042EF0A000003C8A2B /* LhEnc.c in Sources */ = {isa = PBXBuildFile; fileRef = C12DCA012EF0A000003C8A2B /* LhEnc.c */; };
+		C12DCA062EF0A000003C8A2B /* AdfHandler.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C12DCA052EF0A000003C8A2B /* AdfHandler.cpp */; };
+		C12DCA0C2EF0A000003C8A2B /* AdfDiskReader.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C12DCA0B2EF0A000003C8A2B /* AdfDiskReader.cpp */; };
+		C12DCA0F2EF0A000003C8A2B /* AdfDiskWriter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C12DCA0E2EF0A000003C8A2B /* AdfDiskWriter.cpp */; };
+		C12DCA2A2EF0A000003C8A2B /* AmigaLzxDecoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C12DCA212EF0A000003C8A2B /* AmigaLzxDecoder.cpp */; };
+		C12DCA2B2EF0A000003C8A2B /* AmigaLzxEncoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C12DCA232EF0A000003C8A2B /* AmigaLzxEncoder.cpp */; };
+		C12DCA2C2EF0A000003C8A2B /* AmigaLzxHandler.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C12DCA252EF0A000003C8A2B /* AmigaLzxHandler.cpp */; };
+		C12DCA2D2EF0A000003C8A2B /* AmigaLzxReader.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C12DCA262EF0A000003C8A2B /* AmigaLzxReader.cpp */; };
+		C12DCA2E2EF0A000003C8A2B /* AmigaLzxWriter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C12DCA282EF0A000003C8A2B /* AmigaLzxWriter.cpp */; };
 		C16EEB46248E371800C1F115 /* libiconv.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = C16EEB45248E370C00C1F115 /* libiconv.tbd */; };
 		C1CB94DE1CF2006300F45681 /* MLExtractCallbackWrapper.h in Headers */ = {isa = PBXBuildFile; fileRef = C1CB94D91CF2006300F45681 /* MLExtractCallbackWrapper.h */; };
 		C1CB94E01CF2006300F45681 /* MLListCallbackWrapper.h in Headers */ = {isa = PBXBuildFile; fileRef = C1CB94DB1CF2006300F45681 /* MLListCallbackWrapper.h */; };
@@ -536,7 +541,6 @@
 		6BBBCC761DE4436400EEE565 /* p7zip_16.02.patch */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; name = p7zip_16.02.patch; path = lib7z/p7zip_16.02.patch; sourceTree = "<group>"; };
 		6BBBCC7A1DE447D400EEE565 /* LICENSE.md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = LICENSE.md; sourceTree = "<group>"; };
 		6BBBF3561D8838A70002FC42 /* M7ZItem.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = M7ZItem.h; sourceTree = "<group>"; };
-		C12DCA112EF0A000003C8A2B /* AdfImage.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AdfImage.h; sourceTree = "<group>"; };
 		6BC4E60D1D80260F00B8FB70 /* lib7ztest.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = lib7ztest.cpp; sourceTree = "<group>"; };
 		6BC4E60E1D80260F00B8FB70 /* Makefile */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.make; path = Makefile; sourceTree = "<group>"; usesTabs = 1; };
 		6BC4E60F1D80260F00B8FB70 /* MLCallbackTest.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = MLCallbackTest.cpp; sourceTree = "<group>"; };
@@ -683,12 +687,6 @@
 		C12DB9261D7DFB5E003C8A2B /* 7zSpecStream.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = 7zSpecStream.h; sourceTree = "<group>"; };
 		C12DB9271D7DFB5E003C8A2B /* 7zUpdate.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = 7zUpdate.cpp; sourceTree = "<group>"; };
 		C12DB9281D7DFB5E003C8A2B /* 7zUpdate.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = 7zUpdate.h; sourceTree = "<group>"; };
-		C12DCA0A2EF0A000003C8A2B /* AdfDisk.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AdfDisk.h; sourceTree = "<group>"; };
-		C12DCA0B2EF0A000003C8A2B /* AdfDiskReader.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = AdfDiskReader.cpp; sourceTree = "<group>"; };
-		C12DCA0D2EF0A000003C8A2B /* AdfDiskReader.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AdfDiskReader.h; sourceTree = "<group>"; };
-		C12DCA0E2EF0A000003C8A2B /* AdfDiskWriter.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = AdfDiskWriter.cpp; sourceTree = "<group>"; };
-		C12DCA102EF0A000003C8A2B /* AdfDiskWriter.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AdfDiskWriter.h; sourceTree = "<group>"; };
-		C12DCA052EF0A000003C8A2B /* AdfHandler.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = AdfHandler.cpp; sourceTree = "<group>"; };
 		C12DB9291D7DFB5E003C8A2B /* ApmHandler.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = ApmHandler.cpp; sourceTree = "<group>"; };
 		C12DB92A1D7DFB5E003C8A2B /* ArchiveExports.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = ArchiveExports.cpp; sourceTree = "<group>"; };
 		C12DB92B1D7DFB5E003C8A2B /* ArHandler.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = ArHandler.cpp; sourceTree = "<group>"; };
@@ -1835,6 +1833,24 @@
 		C12DCA012EF0A000003C8A2B /* LhEnc.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = LhEnc.c; sourceTree = "<group>"; };
 		C12DCA022EF0A000003C8A2B /* LhEnc.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = LhEnc.h; sourceTree = "<group>"; };
 		C12DCA032EF0A000003C8A2B /* LhArjOut.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = LhArjOut.h; sourceTree = "<group>"; };
+		C12DCA052EF0A000003C8A2B /* AdfHandler.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = AdfHandler.cpp; sourceTree = "<group>"; };
+		C12DCA0A2EF0A000003C8A2B /* AdfDisk.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AdfDisk.h; sourceTree = "<group>"; };
+		C12DCA0B2EF0A000003C8A2B /* AdfDiskReader.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = AdfDiskReader.cpp; sourceTree = "<group>"; };
+		C12DCA0D2EF0A000003C8A2B /* AdfDiskReader.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AdfDiskReader.h; sourceTree = "<group>"; };
+		C12DCA0E2EF0A000003C8A2B /* AdfDiskWriter.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = AdfDiskWriter.cpp; sourceTree = "<group>"; };
+		C12DCA102EF0A000003C8A2B /* AdfDiskWriter.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AdfDiskWriter.h; sourceTree = "<group>"; };
+		C12DCA112EF0A000003C8A2B /* AdfImage.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AdfImage.h; sourceTree = "<group>"; };
+		C12DCA202EF0A000003C8A2B /* AmigaLzx.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AmigaLzx.h; sourceTree = "<group>"; };
+		C12DCA212EF0A000003C8A2B /* AmigaLzxDecoder.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = AmigaLzxDecoder.cpp; sourceTree = "<group>"; };
+		C12DCA222EF0A000003C8A2B /* AmigaLzxDecoder.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AmigaLzxDecoder.h; sourceTree = "<group>"; };
+		C12DCA232EF0A000003C8A2B /* AmigaLzxEncoder.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = AmigaLzxEncoder.cpp; sourceTree = "<group>"; };
+		C12DCA242EF0A000003C8A2B /* AmigaLzxEncoder.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AmigaLzxEncoder.h; sourceTree = "<group>"; };
+		C12DCA252EF0A000003C8A2B /* AmigaLzxHandler.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = AmigaLzxHandler.cpp; sourceTree = "<group>"; };
+		C12DCA262EF0A000003C8A2B /* AmigaLzxReader.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = AmigaLzxReader.cpp; sourceTree = "<group>"; };
+		C12DCA272EF0A000003C8A2B /* AmigaLzxReader.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AmigaLzxReader.h; sourceTree = "<group>"; };
+		C12DCA282EF0A000003C8A2B /* AmigaLzxWriter.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = AmigaLzxWriter.cpp; sourceTree = "<group>"; };
+		C12DCA292EF0A000003C8A2B /* AmigaLzxWriter.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AmigaLzxWriter.h; sourceTree = "<group>"; };
+		C12DCA302EF0A000003C8A2B /* LzxArchive.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = LzxArchive.h; sourceTree = "<group>"; };
 		C15FA92830E2C5A900B3C2B6 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		C16E95EB1CDA7E2B00A26E86 /* lib7z.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = lib7z.cpp; path = lib7z/lib7z.cpp; sourceTree = "<group>"; };
 		C16E95EE1CDA7E2B00A26E86 /* MLExtractCallbackWrapper.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; name = MLExtractCallbackWrapper.cpp; path = lib7z/MLExtractCallbackWrapper.cpp; sourceTree = "<group>"; };
@@ -2282,6 +2298,7 @@
 			children = (
 				C12DB90E1D7DFB5E003C8A2B /* 7z */,
 				C12DCA072EF0A000003C8A2B /* Adf */,
+				C12DCA2F2EF0A000003C8A2B /* AmigaLzx */,
 				C12DB9291D7DFB5E003C8A2B /* ApmHandler.cpp */,
 				C12DB92A1D7DFB5E003C8A2B /* ArchiveExports.cpp */,
 				C12DB92B1D7DFB5E003C8A2B /* ArHandler.cpp */,
@@ -2471,19 +2488,6 @@
 				C12DB9871D7DFB5E003C8A2B /* RarVol.h */,
 			);
 			path = Rar;
-			sourceTree = "<group>";
-		};
-		C12DCA072EF0A000003C8A2B /* Adf */ = {
-			isa = PBXGroup;
-			children = (
-				C12DCA0A2EF0A000003C8A2B /* AdfDisk.h */,
-				C12DCA0B2EF0A000003C8A2B /* AdfDiskReader.cpp */,
-				C12DCA0D2EF0A000003C8A2B /* AdfDiskReader.h */,
-				C12DCA0E2EF0A000003C8A2B /* AdfDiskWriter.cpp */,
-				C12DCA102EF0A000003C8A2B /* AdfDiskWriter.h */,
-				C12DCA052EF0A000003C8A2B /* AdfHandler.cpp */,
-			);
-			path = Adf;
 			sourceTree = "<group>";
 		};
 		C12DB98C1D7DFB5E003C8A2B /* Tar */ = {
@@ -4296,6 +4300,7 @@
 			isa = PBXGroup;
 			children = (
 				C12DCA112EF0A000003C8A2B /* AdfImage.h */,
+				C12DCA302EF0A000003C8A2B /* LzxArchive.h */,
 				6BC4E60D1D80260F00B8FB70 /* lib7ztest.cpp */,
 				6BC4E60E1D80260F00B8FB70 /* Makefile */,
 				6BC4E60F1D80260F00B8FB70 /* MLCallbackTest.cpp */,
@@ -4315,6 +4320,36 @@
 				C1EFB75F1CC1A8D300AE417D /* MLUpdateCallback.h */,
 			);
 			name = interface;
+			sourceTree = "<group>";
+		};
+		C12DCA072EF0A000003C8A2B /* Adf */ = {
+			isa = PBXGroup;
+			children = (
+				C12DCA0A2EF0A000003C8A2B /* AdfDisk.h */,
+				C12DCA0B2EF0A000003C8A2B /* AdfDiskReader.cpp */,
+				C12DCA0D2EF0A000003C8A2B /* AdfDiskReader.h */,
+				C12DCA0E2EF0A000003C8A2B /* AdfDiskWriter.cpp */,
+				C12DCA102EF0A000003C8A2B /* AdfDiskWriter.h */,
+				C12DCA052EF0A000003C8A2B /* AdfHandler.cpp */,
+			);
+			path = Adf;
+			sourceTree = "<group>";
+		};
+		C12DCA2F2EF0A000003C8A2B /* AmigaLzx */ = {
+			isa = PBXGroup;
+			children = (
+				C12DCA202EF0A000003C8A2B /* AmigaLzx.h */,
+				C12DCA212EF0A000003C8A2B /* AmigaLzxDecoder.cpp */,
+				C12DCA222EF0A000003C8A2B /* AmigaLzxDecoder.h */,
+				C12DCA232EF0A000003C8A2B /* AmigaLzxEncoder.cpp */,
+				C12DCA242EF0A000003C8A2B /* AmigaLzxEncoder.h */,
+				C12DCA252EF0A000003C8A2B /* AmigaLzxHandler.cpp */,
+				C12DCA262EF0A000003C8A2B /* AmigaLzxReader.cpp */,
+				C12DCA272EF0A000003C8A2B /* AmigaLzxReader.h */,
+				C12DCA282EF0A000003C8A2B /* AmigaLzxWriter.cpp */,
+				C12DCA292EF0A000003C8A2B /* AmigaLzxWriter.h */,
+			);
+			path = AmigaLzx;
 			sourceTree = "<group>";
 		};
 		C16EEB44248E370C00C1F115 /* Frameworks */ = {
@@ -4855,6 +4890,11 @@
 				C12DCA0C2EF0A000003C8A2B /* AdfDiskReader.cpp in Sources */,
 				C12DCA0F2EF0A000003C8A2B /* AdfDiskWriter.cpp in Sources */,
 				C12DCA062EF0A000003C8A2B /* AdfHandler.cpp in Sources */,
+				C12DCA2A2EF0A000003C8A2B /* AmigaLzxDecoder.cpp in Sources */,
+				C12DCA2B2EF0A000003C8A2B /* AmigaLzxEncoder.cpp in Sources */,
+				C12DCA2C2EF0A000003C8A2B /* AmigaLzxHandler.cpp in Sources */,
+				C12DCA2D2EF0A000003C8A2B /* AmigaLzxReader.cpp in Sources */,
+				C12DCA2E2EF0A000003C8A2B /* AmigaLzxWriter.cpp in Sources */,
 				C12DBE4D1D7DFB60003C8A2B /* ApmHandler.cpp in Sources */,
 				C12DBF191D7DFB60003C8A2B /* WzAes.cpp in Sources */,
 				C12DBEF51D7DFB60003C8A2B /* Lzma2Encoder.cpp in Sources */,

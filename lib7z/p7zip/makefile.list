@@ -57,6 +57,11 @@ XzIn.o \
 AdfDiskReader.o \
 AdfDiskWriter.o \
 AdfHandler.o \
+AmigaLzxDecoder.o \
+AmigaLzxEncoder.o \
+AmigaLzxHandler.o \
+AmigaLzxReader.o \
+AmigaLzxWriter.o \
 ApmHandler.o \
 ArHandler.o \
 ArjHandler.o \

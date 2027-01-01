@@ -1,12 +1,15 @@
-// Copyright @ 2016-2026 MPL. All rights reserved.
+// Copyright @ 2016-2027 MPL. All rights reserved.
 
+#include <sys/time.h>
 #include <string>
 #include "gtest/gtest.h"
 #include "../lib7z.h"
 #include "MLCallbackTest.h"
 #include "AdfImage.h"
+#include "LzxArchive.h"
 #include <fstream>
 #include <iostream>
+#include <map>
 #include <sys/stat.h>
 #include <unistd.h>
 #include <dirent.h>
@@ -120,11 +123,26 @@ protected:
         return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
     }
     
+    std::map<std::wstring, std::string> contentAll()
+    {
+        const std::wstring out = outDir + L"/" + std::to_wstring(++_outCount);
+        EXPECT_EQ(MLExtractFromArchive(archFile, out, {}, ucallback), 0);
+        std::vector<DirectoryItem> items;
+        EXPECT_EQ(MLListArchive(archFile, items, ucallback), 0);
+        std::map<std::wstring, std::string> res;
+        for (auto it = items.begin(); it < items.end(); it++)
+            res[it->name] = content(out + L"/" + it->name);
+        return res;
+    }
+    
     MLCallbackTest ucallback;
     std::vector<DirectoryItem> retValue;
+    
+private:
+    int _outCount = 0;
 };
 
-INSTANTIATE_TEST_CASE_P(Formats, CommonTest, ::testing::Values(L"7z", L"zip", L"wim", L"arj", L"lha", L"lzh", L"tar", L"adf"));
+INSTANTIATE_TEST_CASE_P(Formats, CommonTest, ::testing::Values(L"7z", L"zip", L"wim", L"arj", L"lha", L"lzh", L"tar", L"adf", L"lzx"));
 
 class HeaderProtectionTest : public CommonTest {};
 INSTANTIATE_TEST_CASE_P(Formats, HeaderProtectionTest, ::testing::Values(L"7z"));
@@ -133,7 +151,7 @@ class EncryptionTest : public CommonTest {};
 INSTANTIATE_TEST_CASE_P(Formats, EncryptionTest, ::testing::Values(L"7z", L"zip"));
 
 class UpdateTest : public CommonTest {};
-INSTANTIATE_TEST_CASE_P(Formats, UpdateTest, ::testing::Values(L"7z", L"zip", L"wim", L"arj", L"lha", L"lzh", L"tar"));
+INSTANTIATE_TEST_CASE_P(Formats, UpdateTest, ::testing::Values(L"7z", L"zip", L"wim", L"arj", L"lha", L"lzh", L"tar", L"lzx"));
 
 TEST_P(CommonTest, PackingAndList)
 {
@@ -141,7 +159,9 @@ TEST_P(CommonTest, PackingAndList)
     files.push_back(testDir);
     int result = MLAddToArchive(archFile, files, ucallback);
     ASSERT_EQ(result, 0) << "Error while compressing archive (" << result << ":" << result << ")";
-    ASSERT_EQ(list(archFile), 4) << "Incorrect number of items listes";
+    // lzx stores a folder only if it is empty
+    const int count = std::wstring(GetParam()) == L"lzx" ? 3 : 4;
+    ASSERT_EQ(list(archFile), count) << "Incorrect number of items listes";
 }
 
 TEST_P(CommonTest, PackingSelectedAndList)
@@ -222,6 +242,32 @@ TEST_P(HeaderProtectionTest, PackAndListWithHeaderEncrypted)
     std::vector<DirectoryItem> retValue;
     int lresult = MLListArchive(archFile, retValue, ucallback);
     ASSERT_EQ(lresult, 1) << "Encrypted archive listed even with wrong password";
+}
+
+TEST_P(CommonTest, PackAndListRandom)
+{
+    std::map<std::wstring, std::string> files;
+    std::string random, far;
+    uint32_t v = 1;
+    for (int i = 0; i < 300000; i++) random += (char)((v = v * 1103515245 + 12345) >> 16);
+    for (int i = 0; i < 6; i++) far += random.substr(0, 65000 + i * 200); // repeats around the window size
+    files[L"t1/random"] = random;
+    files[L"t1/random2"] = random.substr(0, 1000);
+    files[L"t1/far"] = far;
+    files[L"t1/zeros"] = std::string(1000000, '\0');
+    files[L"t1/empty"] = "";
+    files[L"t1/byte"] = "x";
+    for (auto it = files.begin(); it != files.end(); ++it)
+        std::ofstream("/tmp/lib7z_tests/" + std::string(it->first.begin(), it->first.end()), std::ios::binary) << it->second;
+    for (auto it = testFiles2.begin(); it < testFiles2.end(); it++)
+        files[*it] = content(L"/tmp/lib7z_tests/" + *it);
+
+    for (int level = 0; level <= 9; level += 9)
+    {
+        archFile = tempDir() + L"/level" + std::to_wstring(level) + L".lzx";
+        ASSERT_EQ(MLAddToArchive(archFile, {testDir}, ucallback, false, level), 0);
+        ASSERT_TRUE(contentAll() == files) << level;
+    }
 }
 
 TEST_P(CommonTest, DoubleExtract)
@@ -322,7 +368,26 @@ TEST_P(UpdateTest, Delete)
     std::vector<std::wstring> files;
     files.push_back(L"1.tmp");
     result = MLDeleteFromArchive(archFile, files, ucallback);
-    ASSERT_EQ(result, 0) << "Eerror while deleting from archive (" << result << ":" << result << ")";
+    ASSERT_EQ(result, 0) << "Error while deleting from archive (" << result << ":" << result << ")";
+}
+
+TEST_P(UpdateTest, DeleteFolder)
+{
+    int result = MLAddToArchive(archFile, {testDir}, ucallback);
+    ASSERT_EQ(result, 0) << "Error while compressing archive (" << result << ":" << result << ")";
+
+    result = MLDeleteFromArchive(archFile, {L"t1"}, ucallback);
+    ASSERT_EQ(result, 0) << "Error while deleting from archive (" << result << ":" << result << ")";
+}
+
+
+TEST_P(UpdateTest, DeleteEmptyFolder)
+{
+    int result = MLAddToArchive(archFile, {outDir}, ucallback);
+    ASSERT_EQ(result, 0) << "Error while compressing archive (" << result << ":" << result << ")";
+
+    result = MLDeleteFromArchive(archFile, {L"out"}, ucallback);
+    ASSERT_EQ(result, 0) << "Error while deleting from archive (" << result << ":" << result << ")";
 }
 
 TEST_P(CommonTest, PackingMissingFile)
@@ -381,7 +446,7 @@ protected:
     const char *accented = "/tmp/lib7z_tests/cafe\xCC\x81.txt";
 };
 
-INSTANTIATE_TEST_CASE_P(Formats, FileNamesEncodingTest, ::testing::Values(L"zip", L"lha", L"lzh", L"arj", L"adf"));
+INSTANTIATE_TEST_CASE_P(Formats, FileNamesEncodingTest, ::testing::Values(L"zip", L"lha", L"lzh", L"arj", L"adf", L"lzx"));
 
 TEST_P(FileNamesEncodingTest, Encoding1)
 {
@@ -594,4 +659,123 @@ TEST_P(AdfSpecialTest, CreateWithDiskName)
         ASSERT_EQ(MLAddToArchive(archFile, testFiles, ucallback, false, 5, L"", L"", false, false, {}, {wrong[i].param}), wrong[i].error) << i;
         ASSERT_NE(access(std::string(archFile.begin(), archFile.end()).c_str(), F_OK), 0) << i;
     }
+}
+
+
+class LzxSpecialTest : public CommonTest {};
+INSTANTIATE_TEST_CASE_P(Formats, LzxSpecialTest, ::testing::Values(L"lzx"));
+
+TEST_P(LzxSpecialTest, UpdateMergedFiles)
+{
+    // Merged files are a feature of the LZX format: several small files are compressed
+    // together as one solid block.
+    
+    std::map<std::wstring, std::string> files;
+    std::vector<std::wstring> paths;
+    for (int i = 0; i < 5; i++)
+    {
+        const std::wstring name = L"m" + std::to_wstring(i);
+        files[name] = std::string(1000 * i, 'a') + "file " + std::to_string(i);
+        paths.push_back(testDir + L"/" + name);
+        std::ofstream(std::string(paths[i].begin(), paths[i].end())) << files[name];
+    }
+    ASSERT_EQ(MLAddToArchive(archFile, paths, ucallback), 0);
+    ASSERT_TRUE(contentAll() == files);
+
+    ASSERT_EQ(MLRenameItemsInArchive(archFile, {L"m4", L"dir/new"}, ucallback), 0);
+    files[L"dir/new"] = files[L"m4"];
+    files.erase(L"m4");
+    ASSERT_TRUE(contentAll() == files);
+
+    ASSERT_EQ(MLDeleteFromArchive(archFile, {L"m0", L"m2"}, ucallback), 0);
+    files.erase(L"m0");
+    files.erase(L"m2");
+    ASSERT_TRUE(contentAll() == files);
+
+    ASSERT_EQ(MLAddToArchive(archFile, {testFiles[0]}, ucallback), 0);
+    files[L"1.tmp"] = content(testFiles[0]);
+    ASSERT_TRUE(contentAll() == files);
+}
+
+TEST_P(LzxSpecialTest, FoldersWithoutItems)
+{
+    // LZX does not create items for folders with content, but it does it for empty folders.
+    
+    // a/x, a/b/y and ab/z, but no items for the folders
+    LzxArchive::write(archFile, LzxArchive::arcHeader()
+        + LzxArchive::storedFile("a/x", "1", 30)
+        + LzxArchive::storedFile("a/b/y", "2", 30)
+        + LzxArchive::storedFile("ab/z", "3", 30));
+
+    ASSERT_EQ(MLExtractFromArchive(archFile, outDir + L"/f", {L"a/b"}, ucallback), 0);
+    ASSERT_EQ(content(outDir + L"/f/b/y"), "2");
+    ASSERT_EQ(MLExtractFromArchive(archFile, outDir + L"/f", {L"b"}, ucallback), CANTFINDINARCHIVE);
+    ASSERT_EQ(MLDeleteFromArchive(archFile, {L"b"}, ucallback), CANTFINDINARCHIVE);
+
+    std::map<std::wstring, std::string> files = {{L"c/x", "1"}, {L"c/b/y", "2"}, {L"ab/z", "3"}};
+    ASSERT_EQ(MLRenameItemsInArchive(archFile, {L"a", L"c"}, ucallback), 0);
+    ASSERT_TRUE(contentAll() == files);
+
+    ASSERT_EQ(MLDeleteFromArchive(archFile, {L"c"}, ucallback), 0);
+    files = {{L"ab/z", "3"}};
+    ASSERT_TRUE(contentAll() == files);
+}
+
+TEST_P(LzxSpecialTest, Years)
+{
+    // LZX has problem with handling years after 2000 - special fix was made for that.
+    
+    const struct { unsigned code; const char *year; } years[] = {
+        {8, "1978"}, {29, "1999"}, {58, "2000"}, {63, "2005"},
+        {30, "2006"}, {50, "2026"}, {57, "2033"}, {0, "2034"}, {7, "2041"},
+    };
+    const size_t num = sizeof(years) / sizeof(years[0]);
+    std::string data = LzxArchive::arcHeader();
+    for (size_t i = 0; i < num; i++) data += LzxArchive::storedFile("f" + std::to_string(i), "x", years[i].code);
+    LzxArchive::write(archFile, data);
+    std::vector<DirectoryItem> items;
+    ASSERT_EQ(MLListArchive(archFile, items, ucallback), 0);
+    ASSERT_EQ(items.size(), num);
+    for (size_t i = 0; i < num; i++)
+        ASSERT_EQ(items[i].modificationTime.substr(0, 4), years[i].year) << years[i].code;
+
+    // the same codes are written
+    const std::string file(testFiles[0].begin(), testFiles[0].end());
+    for (size_t i = 0; i < num; i++)
+    {
+        struct tm t = {};
+        t.tm_year = std::stoi(years[i].year) - 1900;
+        t.tm_mon = 5;
+        t.tm_mday = 15;
+        t.tm_isdst = -1;
+        const struct timeval times[2] = {{mktime(&t), 0}, {mktime(&t), 0}};
+        ASSERT_EQ(utimes(file.c_str(), times), 0);
+        remove(std::string(archFile.begin(), archFile.end()).c_str());
+        ASSERT_EQ(MLAddToArchive(archFile, {testFiles[0]}, ucallback), 0);
+        const std::string archive = content(archFile);
+        const unsigned dateOffset = 10 + 18;
+        const unsigned code = ((unsigned char)archive[dateOffset + 1] & 0x7F) >> 1;
+        ASSERT_EQ(code, years[i].code) << years[i].year;
+    }
+}
+
+TEST_P(LzxSpecialTest, DamagedArchives)
+{
+    const std::string file = LzxArchive::storedFile("a", "content", 30);
+    std::string data = LzxArchive::arcHeader() + file;
+    data[data.size() - 1] ^= 1; // the contents
+    LzxArchive::write(archFile, data);
+    ASSERT_NE(MLExtractFromArchive(archFile, outDir, {}, ucallback), 0);
+
+    data = LzxArchive::arcHeader() + file;
+    data[LzxArchive::arcHeader().size() + 2] ^= 1; // the header
+    LzxArchive::write(archFile, data);
+    std::vector<DirectoryItem> items;
+    ASSERT_NE(MLListArchive(archFile, items, ucallback), 0);
+
+    // a damaged archive is not rewritten
+    data = LzxArchive::arcHeader() + file + file.substr(0, 20);
+    LzxArchive::write(archFile, data);
+    ASSERT_NE(MLAddToArchive(archFile, testFiles, ucallback), 0);
+    ASSERT_TRUE(content(archFile) == data);
 }

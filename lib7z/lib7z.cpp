@@ -1,5 +1,5 @@
 // Main.cpp
-// Copyright @ 2016-2026 MPL. All rights reserved.
+// Copyright @ 2016-2027 MPL. All rights reserved.
 
 #include "StdAfx.h"
 
@@ -202,6 +202,20 @@ bool DoesNameMatchWildcards(UString name,
     return false;
 }
 
+// Returns the path and all the folders that it is in: "a/b/c", "a/b" and "a".
+// An archive does not need to have items for the folders.
+std::vector<std::wstring> GetPathAndFolders(std::wstring path)
+{
+    std::vector<std::wstring> ret;
+    ret.push_back(path);
+    for (size_t pos = path.rfind(L'/'); pos != std::wstring::npos && pos != 0; pos = path.rfind(L'/'))
+    {
+        path.resize(pos);
+        ret.push_back(path);
+    }
+    return ret;
+}
+
 LIB7ZRC MLExtractFromArchive(std::wstring archiveNameW, std::wstring outDirW,
                              std::vector<std::wstring> files,
                              MLExtractCallback &callback, std::wstring workDir,
@@ -250,12 +264,7 @@ LIB7ZRC MLExtractFromArchive(std::wstring archiveNameW, std::wstring outDirW,
     UInt32 numItems;
     RINOK(archive->GetNumberOfItems(&numItems));
     
-    std::vector<std::wstring> files2;
-    for (std::vector<std::wstring>::iterator it = files.begin(); it < files.end(); it++)
-    {
-        files2.push_back(*it + L"/");
-    }
-    
+    const std::set<std::wstring> requestedFiles(files.begin(), files.end());
     std::vector<UString> removedPathes;
     std::set<std::wstring> foundFiles;
     for (UInt32 i = 0; i < numItems; i++)
@@ -267,27 +276,18 @@ LIB7ZRC MLExtractFromArchive(std::wstring archiveNameW, std::wstring outDirW,
         
         if (files.size())
         {
-            // firstly simply check if given items in on the list (files)
-            if (std::find(files.begin(), files.end(), std::wstring(filePath)) == files.end()) {
-                // not found
-                
-                // now check if it is substring (subdirectory) of files on the list (using files2)
-                bool found = false;
-                for (std::vector<std::wstring>::iterator it = files2.begin(); it < files2.end(); it++)
-                {
-                    auto res = std::mismatch(it->begin(), it->end(), std::wstring(filePath).begin());
-                    if (res.first == it->end())
-                    {
-                        found = true;
-                        break;
-                    }
-                }
-                if (!found) continue;
-            }
-            else
+            // check if the item or any of its folders is on the list (files)
+            const std::vector<std::wstring> paths = GetPathAndFolders(std::wstring(filePath));
+            bool found = false;
+            for (std::vector<std::wstring>::const_iterator it = paths.begin(); it < paths.end(); it++)
             {
-                foundFiles.insert(std::wstring(filePath));
+                if (requestedFiles.find(*it) != requestedFiles.end())
+                {
+                    foundFiles.insert(*it);
+                    found = true;
+                }
             }
+            if (!found) continue;
         }
         realIndices.Add(i);
     }
@@ -381,12 +381,13 @@ bool ExistsInArchive(const CArc &arc, std::vector<std::wstring> filesW)
     {
         UString filePath;
         RINOK(arc.GetItemPath(i, filePath));
-        found.insert(std::wstring(filePath));
+        const std::vector<std::wstring> paths = GetPathAndFolders(std::wstring(filePath));
+        found.insert(paths.begin(), paths.end());
     }
     
     for (std::vector<std::wstring>::iterator it = filesW.begin(); it < filesW.end(); it++)
     {
-        if (std::find(found.begin(), found.end(), *it) == found.end()) {
+        if (found.find(*it) == found.end()) {
             // not found
             return false;
         }

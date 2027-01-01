@@ -115,6 +115,16 @@ AdfDiskWriter.o : $(P7ZIP_PATH)/CPP/7zip/Archive/Adf/AdfDiskWriter.cpp
 	$(CXX) $(CXXFLAGS) $(P7ZIP_PATH)/CPP/7zip/Archive/Adf/AdfDiskWriter.cpp
 AdfHandler.o : $(P7ZIP_PATH)/CPP/7zip/Archive/Adf/AdfHandler.cpp
 	$(CXX) $(CXXFLAGS) $(P7ZIP_PATH)/CPP/7zip/Archive/Adf/AdfHandler.cpp
+AmigaLzxDecoder.o : $(P7ZIP_PATH)/CPP/7zip/Archive/AmigaLzx/AmigaLzxDecoder.cpp
+	$(CXX) $(CXXFLAGS) $(P7ZIP_PATH)/CPP/7zip/Archive/AmigaLzx/AmigaLzxDecoder.cpp
+AmigaLzxEncoder.o : $(P7ZIP_PATH)/CPP/7zip/Archive/AmigaLzx/AmigaLzxEncoder.cpp
+	$(CXX) $(CXXFLAGS) $(P7ZIP_PATH)/CPP/7zip/Archive/AmigaLzx/AmigaLzxEncoder.cpp
+AmigaLzxHandler.o : $(P7ZIP_PATH)/CPP/7zip/Archive/AmigaLzx/AmigaLzxHandler.cpp
+	$(CXX) $(CXXFLAGS) $(P7ZIP_PATH)/CPP/7zip/Archive/AmigaLzx/AmigaLzxHandler.cpp
+AmigaLzxReader.o : $(P7ZIP_PATH)/CPP/7zip/Archive/AmigaLzx/AmigaLzxReader.cpp
+	$(CXX) $(CXXFLAGS) $(P7ZIP_PATH)/CPP/7zip/Archive/AmigaLzx/AmigaLzxReader.cpp
+AmigaLzxWriter.o : $(P7ZIP_PATH)/CPP/7zip/Archive/AmigaLzx/AmigaLzxWriter.cpp
+	$(CXX) $(CXXFLAGS) $(P7ZIP_PATH)/CPP/7zip/Archive/AmigaLzx/AmigaLzxWriter.cpp
 ApmHandler.o : $(P7ZIP_PATH)/CPP/7zip/Archive/ApmHandler.cpp
 	$(CXX) $(CXXFLAGS) $(P7ZIP_PATH)/CPP/7zip/Archive/ApmHandler.cpp
 ArHandler.o : $(P7ZIP_PATH)/CPP/7zip/Archive/ArHandler.cpp

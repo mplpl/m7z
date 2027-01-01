@@ -10,6 +10,7 @@ The following archives are supported:
 * wim
 * lha, lzh
 * arj
+* lzx (Amiga archiver, not Microsoft's LZX)
 
 (create-read-only)
 * bz
